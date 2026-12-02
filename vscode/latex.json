@@ -70,6 +70,21 @@
 		"body": ["\\brax{${1:$TM_SELECTED_TEXT}}$0"],
 		"description": "\\brax{}"
 	},
+	"Enumerate": {
+		"prefix": "ENUM",
+		"body": ["\\begin{enumerate}[$1]", "\\item $2", "\\end{enumerate}$0"],
+		"description": "\\begin{enumerate}…"
+	},
+	"Itemize": {
+		"prefix": "ITEMZ",
+		"body": ["\\begin{itemize}", "\\item $1", "\\end{itemize}$0"],
+		"description": "\\begin{itemize}…"
+	},
+	"Table": {
+		"prefix": "TAB",
+		"body": ["\\begin{table}[H]", "\\centering", "\\begin{tabular}{$1}", "$2", "\\end{tabular}", "% \\label{tab:}", "% \\caption{}", "\\end{table}$0"],
+		"description": "\\begin{table}…"
+	},
 
 	// ----- Theorem-like environments -----
 	"Theorem": {
