@@ -5,12 +5,13 @@
 %   \usepackage[homework]{yalatex} homework / problem sets
 %   \usepackage[paper]{yalatex}    papers (use with amsart)
 %   \usepackage[beamer]{yalatex}   presentations (use with beamer)
+%   \usepackage[essay]{yalatex}    essays: statements of purpose, personal statements
 %
 % Add the option bib for a bibliography (biblatex), e.g. \usepackage[notes,bib]{yalatex}.
 %
 % With no option, the mode follows the document class:
 %   beamer -> beamer,  amsart -> paper,  anything else -> notes.
-% (Homework mode is only used when asked for.)
+% (Homework and essay modes are only used when asked for.)
 %
 % Files loaded, in order:
 %   ya-base.sty                            packages shared by every mode
@@ -18,6 +19,7 @@
 %   ya-paper.sty  + ya-paper-thms.sty      paper mode
 %   ya-homework.sty + ya-homework-thms.sty homework mode
 %   ya-beamer.sty                          beamer mode
+%   ya-essay.sty  + ya-homework-thms.sty   essay mode
 %   ya-macros.tex                          math macros (all modes)
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{yalatex}[2026/09/29 Yuval Amit's LaTeX template]
@@ -28,10 +30,12 @@
 \def\ya@paper{paper}
 \def\ya@beamer{beamer}
 \def\ya@homework{homework}
+\def\ya@essay{essay}
 \DeclareOption{notes}{\let\ya@mode\ya@notes}
 \DeclareOption{paper}{\let\ya@mode\ya@paper}
 \DeclareOption{beamer}{\let\ya@mode\ya@beamer}
 \DeclareOption{homework}{\let\ya@mode\ya@homework}
+\DeclareOption{essay}{\let\ya@mode\ya@essay}
 % bib: load biblatex (biber, alphabetic labels). Off by default, since loading
 % biblatex adds about half a second to a second to every compile.
 \newif\ifya@bib
@@ -64,6 +68,11 @@
 
 \ifx\ya@mode\ya@homework
   \RequirePackage{ya-homework}
+  \RequirePackage{ya-homework-thms}
+\fi
+
+\ifx\ya@mode\ya@essay
+  \RequirePackage{ya-essay}
   \RequirePackage{ya-homework-thms}
 \fi
 

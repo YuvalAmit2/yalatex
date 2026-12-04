@@ -32,7 +32,7 @@ bad()  { echo "  ${red}✗${reset} $*"; }
 # --- Help -------------------------------------------------------------------------
 usage_line() {
   case $1 in
-    newnotes|newcourse|newhw|newpaper|newbeamer)
+    newnotes|newcourse|newhw|newpaper|newbeamer|newessay)
       echo "yalatex $1 <name> [\"Title\"]" ;;
     check)                echo "yalatex check" ;;
     update)               echo "yalatex update" ;;
@@ -46,7 +46,7 @@ usage_line() {
 
 help_text() {
   case $1 in
-    newnotes|newcourse|newhw|newpaper|newbeamer)
+    newnotes|newcourse|newhw|newpaper|newbeamer|newessay)
       local kind=${1#new}; [[ $kind == hw ]] && kind=homework
       cat <<EOF
 Usage: $(usage_line "$1")
@@ -148,6 +148,7 @@ New documents (in the current folder):
   yalatex newhw     <name> ["Title"]   homework
   yalatex newpaper  <name> ["Title"]   paper (amsart)
   yalatex newbeamer <name> ["Title"]   beamer presentation
+  yalatex newessay  <name> ["Title"]   essay (statement of purpose, ...)
 
 Maintenance:
   yalatex check                        check that everything is set up
@@ -428,6 +429,7 @@ case $cmd in
   newhw)     new_document newhw homework "$@" ;;
   newpaper)  new_document newpaper paper "$@" ;;
   newbeamer) new_document newbeamer beamer "$@" ;;
+  newessay)  new_document newessay essay "$@" ;;
   check)     check ;;
   update)    update "$@" ;;
   vscode-link-snippets) link_snippets "$@" ;;

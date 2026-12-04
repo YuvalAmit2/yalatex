@@ -1,0 +1,85 @@
+% ya-essay.sty -- page layout for essay mode (statements of purpose, personal statements)
+% Started as a copy of ya-homework.sty. Differences: "Page X of Y" footer, no hyphenation,
+% lifted title, 2em paragraph indents, no widows/orphans. Theorems come from ya-homework-thms.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ya-essay}[2026/12/02 yalatex: page layout for essay mode]
+
+\RequirePackage[shortlabels]{enumitem}
+
+%%% References %%%
+\RequirePackage{hyperref}
+\RequirePackage[nameinlink,capitalise]{cleveref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+% Customize section formatting
+\RequirePackage{titlesec}
+\titlelabel{\thetitle.\hspace{0.5em}}
+
+%%% Page dimensions (same as homework) %%%
+\RequirePackage[paperheight=11in,
+   paperwidth=8.5in,
+   top=16mm,
+   headheight=15mm,
+   bottom=20mm,
+   left=26mm,
+   right=26mm]{geometry}
+% Essay-only: page number closer to the footnotes (default 30pt), and a bit
+% more room between the text and the footnotes (default about 11pt).
+\setlength{\footskip}{20pt}
+\setlength{\skip\footins}{16pt plus 4pt minus 2pt}
+
+% Font and Spacing
+% Font: see ya-fonts.sty
+\renewcommand{\baselinestretch}{1.24} % Line spacing
+\addtolength{\jot}{2pt} % Spacing in math
+\RequirePackage[skip=3pt plus2pt minus1pt]{parskip} % Paragraph spacing
+\setlength{\parindent}{2em} % after parskip, which sets it to 0
+% Prevent over-spacing display math
+\AtBeginDocument{
+  \setlength{\abovedisplayskip}{8pt plus 2pt minus 2pt}
+  \setlength{\belowdisplayskip}{8pt plus 2pt minus 2pt}
+  \setlength{\abovedisplayshortskip}{1pt plus 2pt minus 1pt}
+  \setlength{\belowdisplayshortskip}{6pt plus 2pt minus 2pt}}
+
+%%% Line and page breaking %%%
+% Never break a word with a hyphen. Emergency stretch lets TeX loosen a
+% paragraph's spacing slightly when no break fits, instead of overfull lines.
+\hyphenpenalty=10000
+\emergencystretch=2em
+% No single lines stranded at the top or bottom of a page.
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+% Let pages end short instead of stretching the space between paragraphs.
+\raggedbottom
+
+%%% Page numbers: "Page X of Y" %%%
+\RequirePackage{lastpage}
+\RequirePackage{fancyhdr}
+\fancypagestyle{yaessay}{%
+  \fancyhf{}%
+  \fancyfoot[C]{Page \thepage\ of \pageref*{LastPage}}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}}
+\pagestyle{yaessay}
+% \maketitle switches its page to "plain"; make plain the same footer.
+\fancypagestyle{plain}{\pagestyle{yaessay}}
+
+%%% Placeholders %%%
+% \slot{...}: a red bold [placeholder] for text still to be filled in.
+\newcommand{\slot}[1]{\textcolor{red}{\textbf{[#1]}}}
+
+%%% Title %%%
+% Same as homework, lifted up: \droptitle raises the title, and the smaller gap
+% after the date pulls the first paragraph up (as \vspace{-2em} did in the essays).
+\RequirePackage{titling}
+\setlength{\droptitle}{-4em}
+\pretitle{\centering \LARGE}
+\posttitle{\centering \par\vspace{0.3em}}
+\preauthor{\centering \large}
+\postauthor{\centering \par\vspace{0.5em}}
+\predate{\centering \large}
+\postdate{\centering\par\vspace{1em}}
+\renewcommand{\maketitlehookd}{\vspace{-1cm}}
+
+\endinput

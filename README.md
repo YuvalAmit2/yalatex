@@ -282,6 +282,7 @@ Load yalatex right after `\documentclass`, with one mode:
 | `\usepackage[homework]{yalatex}` | `article` | the same fonts and layout, plain (unboxed) theorems numbered 1, 2, 3, ... |
 | `\usepackage[paper]{yalatex}` | `amsart` | plain theorems in the usual journal style |
 | `\usepackage[beamer]{yalatex}` | `beamer` | Madrid theme with serif fonts; beamer's own `theorem`, `definition`, ... |
+| `\usepackage[essay]{yalatex}` | `article` | homework layout for statements and essays: "Page X of Y" footer, no hyphenation, no widows or orphans, title lifted, 2em indents |
 
 With no option, the mode follows the class: `beamer` → beamer, `amsart` → paper, anything else → notes. All modes share the [macros](#macros), clickable references, fonts, TikZ, tikz-cd, ytableau, tcolorbox and listings. Add the option `bib` for a [bibliography](#bibliography).
 
@@ -291,7 +292,7 @@ To create a new file in your current directory from the terminal, run;
 ```bash
 yalatex <kind> <filename> [Title]
 ```
- `<kind>` can be `newnotes` `newcourse` `newhw` `newpaper` or `newbeamer`. The `[Title]` is optional.
+ `<kind>` can be `newnotes` `newcourse` `newhw` `newpaper` `newbeamer` or `newessay`. The `[Title]` is optional.
 
 
 ```bash
@@ -300,6 +301,7 @@ yalatex newcourse math606 'Algebraic Geometry I'
 yalatex newhw hw03 'Homework 3'
 yalatex newpaper hodge 'Hodge Theory on $\mathbb{C}$'
 yalatex newbeamer jmm-talk 'My Talk'
+yalatex newessay sop 'Statement of Purpose'
 ```
 
 Each creates `./<name>/<name>.tex` from the matching starter in `starters/`, plus an empty `graphics/` folder, fills in the title (default: the name) and author (`YALATEX_AUTHOR`), and opens it in VS Code. Names may contain letters, digits, `-`, `_` and `.`. **Use single quotes** around titles that contain `$`; inside double quotes the shell mangles `$...`.
