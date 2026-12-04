@@ -41,6 +41,7 @@ If you would like to try out the template without going through the steps of dow
 - [Bibliography](#bibliography)
 - [Macros](#macros)
 - [Troubleshooting](#troubleshooting)
+- [Acknowledgements](#acknowledgements)
 
 ---
 
@@ -290,11 +291,12 @@ To create a new file in your current directory from the terminal, run;
 ```bash
 yalatex <kind> <filename> [Title]
 ```
- `<kind>` can be `newnotes` `newhw` `newpaper` or `newbeamer`. The `[Title]` is optional.
+ `<kind>` can be `newnotes` `newcourse` `newhw` `newpaper` or `newbeamer`. The `[Title]` is optional.
 
 
 ```bash
 yalatex newnotes math606 'Math 606: Algebraic Geometry'
+yalatex newcourse math606 'Algebraic Geometry I'
 yalatex newhw hw03 'Homework 3'
 yalatex newpaper hodge 'Hodge Theory on $\mathbb{C}$'
 yalatex newbeamer jmm-talk 'My Talk'
@@ -467,3 +469,7 @@ All of them are in `ya-macros.tex`. The main ones:
 | `\cref` prints "Section" instead of "Theorem" | The `\label` is outside the environment, or inside an unnumbered `*` one. |
 | Builds in VS Code are slow | Make sure `latex-workshop.latex.autoClean.run` is `"never"` (the default); cleaning after every build forces extra passes. |
 | Anything else | `yalatex check` shows what's missing. |
+
+## Acknowledgements
+
+A huge thank you to [Gilles Castel](https://castel.dev) and [Jason Chen](https://github.com/chezbgone). Gilles's famous write-ups on taking lecture notes in LaTeX with Vim, and Jason's own setup, inspired this one. Much of what is here started as an attempt to get something as fast and pleasant as theirs.

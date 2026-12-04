@@ -32,7 +32,7 @@ bad()  { echo "  ${red}✗${reset} $*"; }
 # --- Help -------------------------------------------------------------------------
 usage_line() {
   case $1 in
-    newnotes|newhw|newpaper|newbeamer)
+    newnotes|newcourse|newhw|newpaper|newbeamer)
       echo "yalatex $1 <name> [\"Title\"]" ;;
     check)                echo "yalatex check" ;;
     update)               echo "yalatex update" ;;
@@ -46,7 +46,7 @@ usage_line() {
 
 help_text() {
   case $1 in
-    newnotes|newhw|newpaper|newbeamer)
+    newnotes|newcourse|newhw|newpaper|newbeamer)
       local kind=${1#new}; [[ $kind == hw ]] && kind=homework
       cat <<EOF
 Usage: $(usage_line "$1")
@@ -144,6 +144,7 @@ ${bold}yalatex${reset} -- helper for the yalatex LaTeX template ($yalatex_dir)
 
 New documents (in the current folder):
   yalatex newnotes  <name> ["Title"]   course notes
+  yalatex newcourse <name> ["Title"]   course notes (report, Preface)
   yalatex newhw     <name> ["Title"]   homework
   yalatex newpaper  <name> ["Title"]   paper (amsart)
   yalatex newbeamer <name> ["Title"]   beamer presentation
@@ -423,6 +424,7 @@ cmd=${1:-help}
 [[ $# -gt 0 ]] && shift
 case $cmd in
   newnotes)  new_document newnotes notes "$@" ;;
+  newcourse) new_document newcourse course "$@" ;;
   newhw)     new_document newhw homework "$@" ;;
   newpaper)  new_document newpaper paper "$@" ;;
   newbeamer) new_document newbeamer beamer "$@" ;;
