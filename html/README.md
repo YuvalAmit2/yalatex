@@ -54,8 +54,8 @@ next push to the notes (or "Run workflow" on the Actions tab).
 
 ## Equation numbers
 tex4ht numbers equations badly under the mathjax option (one number per
-`align`, none for a labeled `align*` line), so `build.mjs` numbers them by the
-template's rules (ya-base's align patch: an `align*` line is numbered exactly
+`align`, none for a labeled line of ya-base's `eq`), so `build.mjs` numbers them by the
+template's rules (ya-base's `eq`, an `align*` whose line is numbered exactly
 when it has a `\label`) and fills in every `\eqref` (ya.cfg marks them). When
 the PDF's `.aux` is in the course's `build/` folder, every labeled equation is
 checked against it (MATH606: 32/32, MATH601: 11/11). If the rules in

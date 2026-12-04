@@ -371,16 +371,15 @@ function pictures(doc, htmlDir) {
 // ------------------------------------------------------------ equations
 // tex4ht hands numbered environments (align, equation, ...) to MathJax as
 // text, and numbers them badly itself: one number per environment, none for
-// a labeled line of align*. So the build numbers them, by the template's
+// a labeled line of eq. So the build numbers them, by the template's
 // rules: equations are numbered within sections (\numberwithin{equation}
 // {section}); a line of align, equation, gather, multline gets a number
-// unless \nonumber/\notag; a line of align* gets one exactly when it has a
-// \label (ya-base's align patch). Each numbered line gets its number as a
+// unless \nonumber/\notag; a line of ya-base's eq (an align*) gets one
+// exactly when it has a \label. Each numbered line gets its number as a
 // \tag for MathJax, and each \label an anchor of that name after the display;
 // references to equations (marked by ya.cfg) take their number from here.
 // (tex4ht writes TeX back with a space after control words: "\label {x}".)
 const NUMBERED = /^(equation|align|alignat|flalign|gather|multline)$/;
-const LABEL_STAR = /^(align|alignat|flalign)\*$/;
 const EQ = new Map();   // label -> {num, node}
 
 function numberEquations(doc) {
@@ -395,7 +394,9 @@ function numberEquations(doc) {
     const tex = node.textContent.trim();
     const m = tex.match(/^\\begin\s*\{([a-z]+\*?)\}(\{[^}]*\})?([\s\S]*)\\end\s*\{\1\}$/);
     if (!m) { problem(`can't read environment: ${tex.slice(0, 60)}`); continue; }
-    const [, env, arg = '', inner] = m;
+    const [, name, arg = '', inner] = m;
+    const byLabel = name === 'eq';   // ya-base's eq: an align* numbered by \label
+    const env = byLabel ? 'align*' : name;
     const starred = env.endsWith('*');
     const plainName = env.replace(/\*$/, '');
     if (!NUMBERED.test(plainName)) continue;
@@ -407,7 +408,7 @@ function numberEquations(doc) {
       const noNum = /\\(nonumber|notag)(?![a-zA-Z])/.test(line);
       let tag = null;
       if (explicit) tag = explicit[1];
-      else if (!noNum && (!starred || (LABEL_STAR.test(env) && label))) tag = `${secNum}.${++count}`;
+      else if (!noNum && (!starred || (byLabel && label))) tag = `${secNum}.${++count}`;
       if (label) {
         if (tag) { EQ.set(label, {num: tag, node}); labels.push(label); }
         else problem(`\\label{${label}} on an equation line without a number`);
