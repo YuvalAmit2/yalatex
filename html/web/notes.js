@@ -84,6 +84,8 @@
     up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 15l6-6 6 6"/></svg>',
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>',
     hide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 4.5h18M10 9.5h11M10 14.5h11M3 19.5h18"/><path d="M3 12l4.5-3.5v7z" fill="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M9 3h6l-1 6 3 4H7l3-4z"/><path d="M12 13v8" stroke-width="2" stroke-linecap="round"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>',
     theme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4v16A8 8 0 0 0 12 4z" fill="currentColor"/></svg>'
   };
@@ -180,7 +182,7 @@
     var bar = el('div', { 'class': 'ya-bar', role: 'toolbar', 'aria-label': 'Notes tools' });
     var findKey = isMac ? '⌘F' : 'Ctrl+F';
     bar.innerHTML =
-      '<button id="ya-toc-btn" class="ya-btn ya-icon-only" type="button" aria-label="Contents" title="Show or hide the contents">' + ICON.menu + '</button>' +
+      '<button id="ya-toc-btn" class="ya-btn ya-icon-only" type="button" aria-label="Contents" title="Contents">' + ICON.menu + '</button>' +
       '<span class="ya-course"></span><span class="ya-spacer"></span>' +
       '<div class="ya-search" role="search">' +
         '<label class="ya-find-icon" for="ya-find" title="Find (' + findKey + ')">' + ICON.find + '</label>' +
@@ -310,36 +312,30 @@
     D.body.appendChild(nav);
     btn.setAttribute('aria-controls', 'ya-toc');
 
-    var wide = window.matchMedia('(min-width: 72rem)');
-    if (store.get('toc') === 'hidden') D.body.classList.add('ya-toc-hidden');
-    function sync() {
-      var visible = wide.matches ? !D.body.classList.contains('ya-toc-hidden') : D.body.classList.contains('ya-toc-open');
-      btn.setAttribute('aria-expanded', String(visible));
+    // the contents are a dropdown under the button: closes on a choice, a click elsewhere or Escape
+    function setOpen(on) {
+      D.body.classList.toggle('ya-toc-open', on);
+      btn.setAttribute('aria-expanded', String(on));
+      if (on) { var cur = nav.querySelector('.ya-current'); if (cur) nav.scrollTop = cur.offsetTop - nav.clientHeight / 3; }
     }
-    btn.addEventListener('click', function () {
-      if (wide.matches) {
-        var hide = !D.body.classList.contains('ya-toc-hidden');
-        D.body.classList.toggle('ya-toc-hidden', hide);
-        store.set('toc', hide ? 'hidden' : null);
-      } else D.body.classList.toggle('ya-toc-open');
-      sync();
-    });
-    if (wide.addEventListener) wide.addEventListener('change', sync);
-    sync();
+    btn.addEventListener('click', function () { setOpen(!D.body.classList.contains('ya-toc-open')); });
+    setOpen(false);
     nav.addEventListener('click', function (e) {
       var a = e.target.closest('a');
       if (!a) return;
-      // the clicked entry is the current one; the sidebar stays put while the page scrolls there
+      // the clicked entry is the current one; the list stays put while the page scrolls there
       jumping = true;
       setCurrent(links.filter(function (l) { return l.a === a; })[0] || null, false);
       clearTimeout(jumpTimer);
       jumpTimer = setTimeout(endJump, 1500);
-      if (!wide.matches) { D.body.classList.remove('ya-toc-open'); sync(); }
+      setOpen(false);
     });
     function endJump() { jumping = false; clearTimeout(jumpTimer); }
-    setupTocResize(nav, wide, sync);
     D.addEventListener('click', function (e) {
-      if (D.body.classList.contains('ya-toc-open') && !e.target.closest('.ya-toc, #ya-toc-btn')) { D.body.classList.remove('ya-toc-open'); sync(); }
+      if (D.body.classList.contains('ya-toc-open') && !e.target.closest('.ya-toc, #ya-toc-btn')) setOpen(false);
+    });
+    D.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && D.body.classList.contains('ya-toc-open')) { setOpen(false); btn.focus(); }
     });
 
     // highlight the section being read
@@ -368,64 +364,6 @@
     window.addEventListener('scroll', function () { if (!pending) { pending = true; requestAnimationFrame(update); } }, { passive: true });
     window.addEventListener('scrollend', function () { if (jumping) { endJump(); } });
     update();
-  }
-
-  // Drag the sidebar's right edge to widen or narrow it (the width is
-  // remembered); dragging it far enough left closes it, as the menu button does.
-  var TOC_MIN = 180, TOC_CLOSE = 110;
-  function setupTocResize(nav, wide, sync) {
-    var root = D.documentElement;
-    var saved = parseFloat(store.get('tocw'));
-    if (saved >= TOC_MIN) root.style.setProperty('--toc-w', saved + 'px');
-    var grip = el('div', { 'class': 'ya-toc-grip ya-ui', role: 'separator', 'aria-orientation': 'vertical',
-      'aria-label': 'Resize the contents', title: 'Drag to resize; drag to the left to close' });
-    D.body.appendChild(grip);
-    var dragging = false, closing = false;
-    function maxW() { return Math.min(600, window.innerWidth * 0.5); }
-    grip.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0) return;
-      e.preventDefault();
-      dragging = true; closing = false;
-      grip.setPointerCapture(e.pointerId);
-      D.body.classList.add('ya-toc-resizing');
-    });
-    // While dragging, only the sidebar moves (it is cheap to redraw); the text
-    // beside it is laid out again once, on letting go.
-    var x = 0, frame = 0;
-    function draw() {
-      frame = 0;
-      closing = x < TOC_CLOSE;
-      D.body.classList.toggle('ya-toc-closing', closing);
-      var w = Math.round(Math.min(maxW(), Math.max(TOC_MIN, x))) + 'px';
-      nav.style.width = w;
-      grip.style.left = 'calc(' + w + ' - 4px)';
-    }
-    grip.addEventListener('pointermove', function (e) {
-      if (!dragging) return;
-      x = e.clientX;
-      if (!frame) frame = requestAnimationFrame(draw);
-    });
-    function end() {
-      if (!dragging) return;
-      dragging = false;
-      if (frame) { cancelAnimationFrame(frame); draw(); }
-      var w = nav.style.width;
-      nav.style.width = grip.style.left = '';
-      D.body.classList.remove('ya-toc-resizing', 'ya-toc-closing');
-      if (!closing && w) root.style.setProperty('--toc-w', w);
-      if (closing) {
-        // closed: reopening brings back the last width before the drag
-        var w = parseFloat(store.get('tocw'));
-        if (w >= TOC_MIN) root.style.setProperty('--toc-w', w + 'px'); else root.style.removeProperty('--toc-w');
-        if (wide.matches) { D.body.classList.add('ya-toc-hidden'); store.set('toc', 'hidden'); }
-        else D.body.classList.remove('ya-toc-open');
-        sync();
-      } else store.set('tocw', String(parseFloat(getComputedStyle(root).getPropertyValue('--toc-w'))));
-    }
-    grip.addEventListener('pointerup', end);
-    grip.addEventListener('pointercancel', end);
-    // double-click: back to the standard width
-    grip.addEventListener('dblclick', function () { root.style.removeProperty('--toc-w'); store.set('tocw', null); });
   }
 
   // ---------------------------------------------------------------- going to a target
@@ -465,13 +403,28 @@
     D.addEventListener('click', function (e) {
       var a = e.target.closest('a[href^="#"]');
       if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (a.closest('.ya-footnote .footnote-mark')) return;       // handled below
       var id = a.getAttribute('href').slice(1);
       var t = byId(id);
       if (!t) return;
       e.preventDefault();
-      closePops(0);
+      closeUnpinned();
       history.pushState(null, '', '#' + id);
       reveal(t);
+    });
+    // a click anywhere on a footnote (text selection aside) goes back to where its mark is
+    D.addEventListener('click', function (e) {
+      var fn = e.target.closest('.ya-footnote');
+      var link = e.target.closest('a');
+      if (!fn || (link && !link.closest('.footnote-mark')) || (window.getSelection && String(window.getSelection()))) return;
+      var back = fn.querySelector('.footnote-mark a[href^="#fnref-"]');
+      var t = back && byId(back.getAttribute('href').slice(1));
+      if (!t) return;
+      e.preventDefault();
+      history.pushState(null, '', back.getAttribute('href'));
+      unhide(t);
+      t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      t.classList.remove('ya-flash'); void t.offsetWidth; t.classList.add('ya-flash');
     });
     window.addEventListener('popstate', function () { if (location.hash) reveal(byId(location.hash.slice(1)), false); });
   }
@@ -480,7 +433,13 @@
   // Hovering a reference shows what it points to; previews can nest. On touch
   // screens, the first tap previews and the preview has a link to go there.
   var touch = window.matchMedia && window.matchMedia('(hover: none)').matches;
-  var pops = [];            // open previews, innermost last: {el, link}
+  // Wide screens: previews open in a column on the right (nested ones below
+  // their parent, or above it when something is already below), and a pin
+  // keeps one there. Narrow screens: a floating box next to the word.
+  var SIDE = window.matchMedia('(min-width: 70rem)');
+  var entries = [];         // open previews: {el, link, parent, pinned, pin}
+  var column = null;        // the right-hand column (made when first needed)
+  var pins = [];            // pin buttons: {el, link}
   var showTimer = null, hideTimer = null, hoverNode = null;
   var LINK = 'a, [data-ya-term]';
 
@@ -545,12 +504,39 @@
     var after = defs.filter(function (d) { return before.indexOf(d) < 0; });
     return before.reverse().concat(after);
   }
+  function entryOf(node) {
+    for (var i = 0; i < entries.length; i++) if (entries[i].el.contains(node)) return entries[i];
+    return null;
+  }
+  function entryFor(a, parent) {
+    for (var i = 0; i < entries.length; i++) if (entries[i].link === a && entries[i].parent === parent) return entries[i];
+    return null;
+  }
+  function removeEntry(e) {
+    var i = entries.indexOf(e);
+    if (i < 0) return;
+    entries.splice(i, 1);
+    e.el.remove();
+    pins = pins.filter(function (p) { if (p.link === e.link && p.entry === e) { p.el.remove(); return false; } return true; });
+    entries.slice().forEach(function (c) {
+      if (c.parent !== e) return;
+      if (c.pinned) c.parent = null; else removeEntry(c);
+    });
+  }
+  function closeUnpinned() { entries.slice().forEach(function (e) { if (!e.pinned) removeEntry(e); }); }
+  function closeAll() { entries.slice().forEach(removeEntry); removeStrayPins(); }
+  function sideColumn() {
+    if (!column) { column = el('div', { 'class': 'ya-side ya-ui' }); D.body.appendChild(column); }
+    return column;
+  }
+
   function openPop(a) {
     var t = previewTarget(a);
-    if (!t) return;
-    var level = levelOf(a);
-    if (pops[level] && pops[level].link === a) return;
-    closePops(level);
+    if (!t) return null;
+    var parent = entryOf(a);
+    var have = entryFor(a, parent);
+    if (have) return have;
+    entries.slice().forEach(function (e) { if (e.parent === parent && !e.pinned) removeEntry(e); });
     var pop = el('div', { 'class': 'ya-pop', role: 'dialog' });
     var all = a.hasAttribute('data-ya-term') ? previewTargets(a) : [t];
     all.forEach(function (d) { pop.appendChild(previewContent(d)); });
@@ -559,11 +545,22 @@
       go.textContent = 'Go there →';
       pop.appendChild(go);
     }
-    D.body.appendChild(pop);
-    place(pop, a);
+    var e = { el: pop, link: a, parent: parent, pinned: false };
+    if (SIDE.matches) {
+      pop.classList.add('ya-pop-side');
+      var col = sideColumn();
+      if (!parent) col.appendChild(pop);
+      else if (!parent.el.nextElementSibling) col.insertBefore(pop, null);           // below
+      else col.insertBefore(pop, parent.el);                                           // below is taken: above
+      if (parent) pop.scrollIntoView({ block: 'nearest' });
+    } else {
+      D.body.appendChild(pop);
+      place(pop, a);
+    }
     pop.addEventListener('mouseenter', function () { clearTimeout(hideTimer); });
     pop.addEventListener('mouseleave', scheduleHide);
-    pops.push({ el: pop, link: a });
+    entries.push(e);
+    return e;
   }
   function place(pop, a) {
     var r = a.getClientRects()[0] || a.getBoundingClientRect();
@@ -577,19 +574,75 @@
     pop.style.left = (left + sx) + 'px';
     pop.style.top = (top + sy) + 'px';
   }
-  function levelOf(node) {
-    for (var i = pops.length - 1; i >= 0; i--) if (pops[i].el.contains(node)) return i + 1;
-    return 0;
+
+  // ---- pins (wide screens, with a mouse)
+  function canPin() { return SIDE.matches && !touch; }
+  function pinFor(a) {
+    for (var i = 0; i < pins.length; i++) if (pins[i].link === a) return pins[i];
+    var b = el('button', { 'class': 'ya-pin ya-ui', type: 'button', 'aria-label': 'Pin this preview', title: 'Pin' }, ICON.pin);
+    b.addEventListener('click', function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      var p = pins.filter(function (x) { return x.el === b; })[0];
+      var e = entryFor(p.link, entryOf(p.link));
+      if (!e) e = openPop(p.link);
+      if (e) setPinned(e, !e.pinned);
+    });
+    D.body.appendChild(b);
+    var p = { el: b, link: a, entry: null };
+    pins.push(p);
+    return p;
   }
-  function closePops(level) { while (pops.length > level) pops.pop().el.remove(); }
+  function setPinned(e, on) {
+    e.pinned = on;
+    e.el.classList.toggle('ya-pinned', on);
+    var x = e.el.querySelector(':scope > .ya-pop-x');
+    if (on && !x) {
+      x = el('button', { 'class': 'ya-pop-x', type: 'button', 'aria-label': 'Unpin', title: 'Unpin' }, ICON.x);
+      x.addEventListener('click', function () { setPinned(e, false); scheduleHide(); });
+      e.el.insertBefore(x, e.el.firstChild);
+    } else if (!on && x) x.remove();
+    var p = pins.filter(function (q) { return q.link === e.link; })[0];
+    if (p) { p.entry = e; p.el.classList.toggle('ya-on', on); p.el.setAttribute('aria-pressed', String(on)); p.el.title = on ? 'Unpin' : 'Pin'; }
+    placePins();
+    if (!on) scheduleHide();
+  }
+  function placePins() {
+    var bar = barHeight(), vh = window.innerHeight, col = column && column.getBoundingClientRect();
+    pins.forEach(function (p) {
+      var a = p.link, ok = D.contains(a);
+      var r = ok && (a.getClientRects().length ? a.getClientRects()[a.getClientRects().length - 1] : null);
+      if (r) {
+        var inCol = a.closest('.ya-side');
+        if (r.bottom < (inCol ? col.top : bar) || r.top > (inCol ? col.bottom : vh)) r = null;
+        else if (inCol) { var pe = a.closest('.ya-pop').getBoundingClientRect(); if (r.top < pe.top || r.bottom > pe.bottom) r = null; }
+      }
+      p.el.style.display = r ? '' : 'none';
+      if (r) { p.el.style.left = (r.right - 5) + 'px'; p.el.style.top = (Math.max(r.top - 14, inCol ? col.top : bar)) + 'px'; }
+    });
+  }
+  function removeStrayPins() {
+    pins = pins.filter(function (p) {
+      var keep = (p.entry && p.entry.pinned) || (hoverNode && hoverNode.closest && (p.link.contains(hoverNode) || p.el.contains(hoverNode)));
+      if (!keep) p.el.remove();
+      return keep;
+    });
+  }
+
+  function hideDelay() { return SIDE.matches ? 600 : PREVIEW_HIDE_DELAY; }   // the way to the right column is long
   function scheduleHide() {
     clearTimeout(hideTimer);
     hideTimer = setTimeout(function () {
-      var keep = levelOf(hoverNode);
-      var a = hoverNode && hoverNode.closest && hoverNode.closest(LINK);
-      if (a && pops[keep] && pops[keep].link === a) keep++;
-      closePops(keep);
-    }, PREVIEW_HIDE_DELAY);
+      var keep = [], n = hoverNode;
+      function mark(e) { for (; e; e = e.parent) if (keep.indexOf(e) < 0) keep.push(e); }
+      if (n && n.closest) {
+        mark(entryOf(n));
+        var a = n.closest(LINK), pn = n.closest('.ya-pin');
+        if (pn) a = (pins.filter(function (p) { return p.el === pn; })[0] || {}).link;
+        if (a) mark(entryFor(a, entryOf(a)));
+      }
+      entries.slice().forEach(function (e) { if (!e.pinned && keep.indexOf(e) < 0) removeEntry(e); });
+      removeStrayPins();
+    }, hideDelay());
   }
   function setupPreviews() {
     if (!touch) {
@@ -599,22 +652,29 @@
         clearTimeout(showTimer);
         if (a && previewTarget(a)) {
           clearTimeout(hideTimer);
+          if (canPin()) { pinFor(a); placePins(); }
           showTimer = setTimeout(function () { if (hoverNode && a.contains(hoverNode)) openPop(a); }, PREVIEW_DELAY);
-        } else if (pops.length) scheduleHide();
+        } else if (e.target.closest && e.target.closest('.ya-pin')) clearTimeout(hideTimer);
+        else if (entries.length || pins.length) scheduleHide();
       });
       D.addEventListener('mouseleave', function () { hoverNode = null; scheduleHide(); });
     } else {
       D.addEventListener('click', function (e) {
         var a = e.target.closest(LINK);
         if (a && !a.classList.contains('ya-pop-go') && previewTarget(a)) {
-          var level = levelOf(a);
-          if (!(pops[level] && pops[level].link === a)) { e.preventDefault(); e.stopPropagation(); openPop(a); return; }
+          if (!entryFor(a, entryOf(a))) { e.preventDefault(); e.stopPropagation(); openPop(a); return; }
         }
-        if (!e.target.closest('.ya-pop')) closePops(0);
+        if (!e.target.closest('.ya-pop')) closeUnpinned();
       }, true);
     }
-    D.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePops(0); });
-    window.addEventListener('resize', function () { closePops(0); });
+    D.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
+    window.addEventListener('resize', function () { closeUnpinned(); placePins(); });
+    var queued = false;
+    window.addEventListener('scroll', function () {
+      if (!pins.length || queued) return;
+      queued = true; requestAnimationFrame(function () { queued = false; placePins(); });
+    }, { passive: true, capture: true });
+    if (SIDE.addEventListener) SIDE.addEventListener('change', closeAll);
   }
 
   // ================================================================ TeX matching

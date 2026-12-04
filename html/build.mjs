@@ -150,6 +150,8 @@ function footnotes(doc, htmlDir) {
     note.querySelector('#' + CSS_escape(id))?.removeAttribute('id');
     a.setAttribute('href', '#' + id);
     a.closest('.footnote-mark').id ||= 'fnref-' + id;
+    // the footnote's own number links back to the mark it came from
+    note.querySelectorAll('.footnote-mark a').forEach(b => { if (b.textContent.trim()) b.setAttribute('href', '#fnref-' + id); else b.remove(); });
     list.append(note);
   }
   if (!list.children.length) return;
@@ -946,7 +948,7 @@ function writeOut(doc, title, css, pics, termForms) {
   const loading = doc.createElement('div');
   loading.className = 'ya-loading';
   loading.setAttribute('role', 'status');
-  loading.textContent = 'Loading…';
+  loading.innerHTML = '<div class="ya-loading-box"><div class="ya-loading-text">Loading</div><div class="ya-spinner"></div></div>';
   doc.body.prepend(loading);
   const data = doc.createElement('script');
   data.type = 'application/json';
