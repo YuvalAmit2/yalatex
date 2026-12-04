@@ -52,8 +52,23 @@
 	},
 	"Display math": {
 		"prefix": "EQ",
-		"body": ["\\begin{align*}", "${1:$TM_SELECTED_TEXT}", "\\end{align*}$0"],
-		"description": "\\begin{align*}…\\end{align*}"
+		"body": ["\\begin{eq}", "${1:$TM_SELECTED_TEXT}", "\\end{eq}$0"],
+		"description": "\\begin{eq}…\\end{eq} (align*, numbered where there's a \\label)"
+	},
+	"Overbrace": {
+		"prefix": "OVRBR",
+		"body": "\\ovrbr{${1:$TM_SELECTED_TEXT}}{$2}$0",
+		"description": "\\ovrbr{below}{label above}"
+	},
+	"Underbrace": {
+		"prefix": "UNDBR",
+		"body": "\\undbr{${1:$TM_SELECTED_TEXT}}{$2}$0",
+		"description": "\\undbr{above}{label below}"
+	},
+	"Over and under": {
+		"prefix": "OVRUND",
+		"body": "\\ovrund{${1:$TM_SELECTED_TEXT}}{$2}{$3}$0",
+		"description": "\\ovrund{symbol}{over}{under}"
 	},
 	"Frac": {
 		"prefix": "FRAC",
@@ -144,12 +159,12 @@
 	},
 	"Note box": {
 		"prefix": "NTBX",
-		"body": ["\\begin{notebox}", "${1:$TM_SELECTED_TEXT}", "\\end{notebox}$0"],
+		"body": ["\\begin{notebox}[$1]", "${2:$TM_SELECTED_TEXT}", "\\end{notebox}$0"],
 		"description": "\\begin{notebox}…\\end{notebox} (notes mode)"
 	},
 	"Note (unboxed)": {
 		"prefix": "NTTH",
-		"body": ["\\begin{notethm}", "${1:$TM_SELECTED_TEXT}", "\\end{notethm}$0"],
+		"body": ["\\begin{notethm}[$1]", "${2:$TM_SELECTED_TEXT}", "\\end{notethm}$0"],
 		"description": "\\begin{notethm}…\\end{notethm} (notes/homework; paper mode calls it note)"
 	},
 	"Proof": {
