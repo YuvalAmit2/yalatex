@@ -40,11 +40,11 @@
 \renewcommand{\hat}{\widehat}
 \renewcommand{\tilde}{\widetilde}
 \newcommand{\liml}{\varprojlim}
+\newcommand{\dirlim}{\varinjlim}
 \newcommand{\limr}{\varinjlim}
+\newcommand{\invlim}{\varprojlim}
 \newcommand{\vsim}{\wr}
 \newcommand{\sm}{\smallsetminus}
-\newcommand{\dirlim}{\varinjlim}
-\newcommand{\invlim}{\varprojlim}
 \newcommand{\fr}{\frac}
 
 % Weird ones
@@ -60,11 +60,26 @@
 \renewcommand{\mod}[1]{\ \ \mathrm{mod}\ #1}
 \renewcommand{\pmod}[1]{\ \paren{\mathrm{mod} \: #1}}
 
-% Arrows
-\newcommand{\arr}[1][]{\xrightarrow{#1}}
-\newcommand{\inj}[1][]{\xhookrightarrow{#1}}
-\newcommand{\surj}[1][]{\xrightarrow{#1}\mathrel{\mkern-14mu}\rightarrow}
-\newcommand{\maps}[1][]{\xmapsto{#1}}
+% Arrows: \arr[above][below], both optional; the arrow grows with the labels.
+% (ya-base makes \x...arrow use the font's own stretchable arrows.)
+\NewDocumentCommand{\arr}{O{}O{}}{\xrightarrow[#2]{#1}}
+\NewDocumentCommand{\lrarr}{O{}O{}}{\xleftrightarrow[#2]{#1}}
+\NewDocumentCommand{\inj}{O{}O{}}{\xhookrightarrow[#2]{#1}}
+\NewDocumentCommand{\surj}{O{}O{}}{\xtwoheadrightarrow[#2]{#1}}
+\NewDocumentCommand{\maps}{O{}O{}}{\xmapsto[#2]{#1}}
+% Restriction: \restr{f}{U} = f|_U, the bar as tall as f; {U} can be left out.
+\NewDocumentCommand{\restr}{m g}{\left.#1\right|\IfValueT{#2}{_{#2}}}
+% The math preview (MathJax, in VS Code and the editor) reads only \newcommand
+% and \providecommand: these give it the commands above, with one label.
+% LaTeX skips them (the commands already exist).
+\providecommand{\arr}[1][]{\xrightarrow{#1}}
+\providecommand{\lrarr}[1][]{\xleftrightarrow{#1}}
+\providecommand{\inj}[1][]{\xhookrightarrow{#1}}
+\providecommand{\surj}[1][]{\xtwoheadrightarrow{#1}}
+\providecommand{\maps}[1][]{\xmapsto{#1}}
+\providecommand{\restr}[2]{\left.#1\right|_{#2}}
+\providecommand{\xsim}[2][]{\underset{#1}{\overset{#2}{\sim}}}
+\providecommand{\xsimeq}[2][]{\underset{#1}{\overset{#2}{\simeq}}}
 
 % Brackets
 \newcommand\angles[1]{\left \langle #1 \right \rangle}
@@ -76,6 +91,11 @@
 \newcommand\norm[1]{\left\lVert #1 \right\rVert}
 \newcommand\braks[1]{\left [ #1 \right ] }
 \newcommand\setbar{\: \middle |\: }
+
+\newcommand\ovrbr[2]{\overbrace{#1}^{#2}}
+\newcommand\undbr[2]{\underbrace{#1}_{#2}}
+\newcommand{\ovrund}[3]{\mathrel{\underset{#3}{\overset{#2}{#1}}}}
+
 
 
 % Common Math Words

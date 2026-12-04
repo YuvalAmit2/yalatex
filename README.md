@@ -370,6 +370,15 @@ By \cref{thm:main} and \cref{eq:key} ...   % "By Theorem 1.2 and Eq. (1) ..."
 \cref{thm:main,lem:a,prop:b}                % "Theorem 1.2, Lemma 1.3, and Proposition 1.4"
 ```
 
+**Displayed formulas: `eq`.** `\begin{eq} ... \end{eq}` is `align*` (lines with `&` and `\\`) where a line gets a number exactly when it has a `\label`. `align`, `align*` and the rest are standard amsmath.
+
+```latex
+\begin{eq}
+  f(x) &= (x+1)^2 \\
+       &= x^2 + 2x + 1 \label{eq:square}   % only this line is numbered
+\end{eq}
+```
+
 `\cref` writes the name for you, always capitalized, and the whole phrase links to the right place. `\ref` gives just the number. Prefixes like `thm:`, `lem:`, `eq:` are a common habit, but any label works. (In notes-mode boxes, the older form `\begin{thm}[Title][label=thm:main]` also works.)
 
 ## Figures
@@ -416,11 +425,12 @@ All of them are in `ya-macros.tex`. The main ones:
 | `\angles{x}` `\aangles{x}` | ⟨x⟩  ⟨⟨x⟩⟩ |
 | `\brax{x \in G \setbar x^2 = e}` | set-builder notation; the bar grows too |
 
-**Arrows** (each takes an optional label on top, e.g. `\arr[f]`)
+**Arrows** (optional labels, above then below: `\arr[f]`, `\inj[f][\sim]`, `\surj[][g]`; the arrow grows with them)
 
 | | |
 |---|---|
-| `\arr` `\inj` `\surj` `\maps` | →  ↪  ↠  ↦ |
+| `\arr` `\lrarr` `\inj` `\surj` `\maps` | →  ↔  ↪  ↠  ↦ |
+| `\xsim{f}` `\xsimeq{f}` | ∼ and ≃ with a label on top that grow too (`\xsim[below]{above}`, like `\xrightarrow`) |
 
 **With arguments**
 
@@ -430,6 +440,9 @@ All of them are in `ya-macros.tex`. The main ones:
 | `\case{1 & x > 0 \\ 0 & \text{otherwise}}` | cases |
 | `\leg{a}{p}` | Legendre symbol (a/p) |
 | `\partder{f}{x}`, `\partder[2]{f}{x}` | ∂f/∂x, ∂²f/∂x² |
+| `\restr{f}{U}`, `\restr{f}` | restriction f\|_U, the bar as tall as f |
+| `\ovrbr{x+y}{n}`, `\undbr{x+y}{n}` | brace over/under x+y labeled n |
+| `\ovrund{\to}{a}{b}` | a symbol with a above and b below |
 
 **Operator names**, upright with the right spacing: `\Hom \End \Aut \Gal \Spec \Pic \Ker \coker \img \Tr \tr \rank \Span \lcm \ord \GL \SL \PGL \PSL \Res \Ind \Frob \Ext \Tor \Ann \supp \Var` and more. For a one-off, `\w{name}` (e.g. `\w{Sym}^2 V`).
 

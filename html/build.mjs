@@ -497,11 +497,11 @@ async function startMathJax() {
     loader: {
       load: ['input/tex', 'output/chtml', 'adaptors/liteDOM',
         '[tex]/mathtools', '[tex]/boldsymbol', '[tex]/color', '[tex]/cancel',
-        '[tex]/textmacros', '[tex]/centernot', '[tex]/braket'],
+        '[tex]/textmacros', '[tex]/centernot', '[tex]/braket', '[tex]/extpfeil'],
     },
     tex: {
       packages: {'[+]': ['mathtools', 'boldsymbol', 'color', 'cancel',
-        'textmacros', 'centernot', 'braket']},
+        'textmacros', 'centernot', 'braket', 'extpfeil']},
       tags: 'ams',
       macros: {bm: ['\\boldsymbol{#1}', 1]},   // the template's \bm
       formatError: (jax, err) => jax.formatError(err),
@@ -528,7 +528,9 @@ function defineMacros() {
   for (let line of fs.readFileSync(file, 'utf8').split('\n')) {
     line = line.replace(/(^|[^\\])%.*$/, '$1').trim();
     if (!line || skip.test(line)) continue;
-    line = replace[line] || line;
+    // \NewDocumentCommand: LaTeX's versions; MathJax gets the \providecommand ones
+    if (/^\\NewDocumentCommand/.test(line)) continue;
+    line = (replace[line] || line).replace(/^\\providecommand/, '\\newcommand');
     const node = MathJax.startup.adaptor.outerHTML(MathJax.tex2chtml(line));
     if (/merror/.test(node)) problem(`macro MathJax can't read: ${line}`);
     const m = line.match(/^\\(?:re)?newcommand\*?\s*\{?(\\[a-zA-Z]+)\}?\s*(?:\[(\d)\])?\s*(?:\[([^\]]*)\])?\s*\{(.*)\}\s*$/);

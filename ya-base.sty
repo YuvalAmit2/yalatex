@@ -99,6 +99,52 @@
 }
 \lstset{style=mystyle}
 
+% --- Arrows (and other symbols) that grow with a label ----------------------
+% amsmath and mathtools build \xrightarrow, \xmapsto, \xhookrightarrow, ...
+% from pieces of the old TeX math fonts (\relbar, \mapstochar, \lhook). A
+% Unicode math font (LuaLaTeX) has no such pieces (\mapstochar is the digit 7
+% there, \lhook a comma), but it has something better: each arrow can be
+% stretched to any width, as OpenType math fonts allow. So with LuaLaTeX these
+% commands take the font's own arrow, stretched under/over the label. If a
+% font can't stretch a symbol (none can stretch \sim), it is scaled sideways.
+% \ya@xstretch{hex code point}{symbol}{below}{above}
+\newcommand\ya@xstretch[4]{\mathrel{\mathop{%
+  \setbox\z@\hbox{$\m@th\scriptstyle\mkern7mu#3\mkern7mu$}%
+  \setbox\tw@\hbox{$\m@th\scriptstyle\mkern7mu#4\mkern7mu$}%
+  \ifdim\wd\tw@>\wd\z@ \setbox\z@\box\tw@ \fi
+  \setbox\tw@\hbox{$\m@th\displaystyle#2$}%
+  \ifdim\wd\tw@>\wd\z@ \box\tw@ \else \ya@stretchto{#1}{#2}{\wd\z@}\fi}\limits
+  \@ifnotempty{#4}{^{#4}}\@ifnotempty{#3}{_{#3}}}}
+\ifdefined\Uhextensible
+  \def\ya@stretchto#1#2#3{%
+    \setbox\tw@\hbox{$\m@th\Uhextensible width #3
+      \directlua{tex.sprint(tex.getmathcode(0x#1)[2])} "#1$}%
+    \ifdim\wd\tw@<#3 \ya@scaleto{#2}{#3}\else \box\tw@ \fi}
+\else
+  \def\ya@stretchto#1{\ya@scaleto}
+\fi
+\def\ya@scaleto#1#2{\resizebox{#2}{\height}{$\m@th\displaystyle#1$}}
+% \xsim[below]{above}, \xsimeq: like \xrightarrow
+\NewDocumentCommand\xsim{O{}m}{\ya@xstretch{223C}\sim{#1}{#2}}
+\NewDocumentCommand\xsimeq{O{}m}{\ya@xstretch{2243}\simeq{#1}{#2}}
+\ifdefined\Uhextensible\ifdefined\setmathfont
+  \def\ya@x#1#2#3{\RenewDocumentCommand#1{O{}m}{\ya@xstretch{#2}#3{##1}{##2}}}
+  \AtBeginDocument{% (unicode-math defines the symbols at \begin{document})
+    \ya@x\xrightarrow{2192}\rightarrow
+    \ya@x\xleftarrow{2190}\leftarrow
+    \ya@x\xleftrightarrow{2194}\leftrightarrow
+    \ya@x\xRightarrow{21D2}\Rightarrow
+    \ya@x\xLeftarrow{21D0}\Leftarrow
+    \ya@x\xLeftrightarrow{21D4}\Leftrightarrow
+    \ya@x\xmapsto{21A6}\mapsto
+    \ya@x\xhookrightarrow{21AA}\hookrightarrow
+    \ya@x\xhookleftarrow{21A9}\hookleftarrow
+    \ya@x\xtwoheadrightarrow{21A0}\twoheadrightarrow
+    \ya@x\xtwoheadleftarrow{219E}\twoheadleftarrow}
+\fi\fi
+% (pdfLaTeX: mathtools' arrows are right; extpfeil adds the two-headed ones.)
+\RequirePackage{extpfeil}
+
 % eq: like align*, but a line gets a number exactly when it has a \label, and
 % the short display skips are used exactly when TeX would use them for \[ \]
 % (when the line before the display ends left of where the alignment starts).

@@ -33,18 +33,6 @@
   \setmathfont{XITSMath-Regular.otf}[range={cal,bfcal}, StylisticSet=1, BoldFont=XITSMath-Bold.otf]
   % Note: the bold font has no double bar, so \lVert ... \rVert inside a bold
   % formula (\term) disappears.
-  % \mapstochar (the bar of \mapsto, used by \xmapsto and so by \maps) is a
-  % slot in the old Computer Modern symbol font; in a Unicode math font that
-  % slot is the digit 7, so \maps came out as "7->". Draw the bar instead,
-  % sized like the bar of this font's own |-> in every style, thicker in bold.
-  \protected\def\mapstochar{\mathrel{\mathpalette\ya@mapsbar\relax}}
-  \def\ya@mapsbar#1#2{%
-    \dimen@=\Umathquad#1\relax
-    \dimen2=\ifx\math@version\ya@boldname .07\dimen@\else .05\dimen@\fi
-    \vcenter{\hbox{\kern.07\dimen@
-      \vrule width\dimen2 height.197\dimen@ depth.197\dimen@
-      \kern-\dimen2\kern-.07\dimen@}}}
-  \def\ya@boldname{bold}
   % unicode-math (re)defines its symbol commands at \begin{document}, which
   % would replace ya-macros' \hat, \tilde, \bar, \Re, \Im, \div, \angles and
   % \Wedge (all names of Unicode symbols too). Put ours back afterwards.

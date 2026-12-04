@@ -27,18 +27,6 @@
   % The bold font has every character of the regular one. \mathcal is NCM's
   % calligraphic alphabet; \mathscr gets its round-hand script (stylistic set 1).
   \setmathfont{NewCMMath-Regular.otf}[range={scr,bfscr}, StylisticSet=1, BoldFont=NewCMMath-Bold.otf]
-  % \mapstochar (the bar of \mapsto, used by \xmapsto and so by \maps) is a
-  % slot in the old Computer Modern symbol font; in a Unicode math font that
-  % slot is the digit 7, so \maps came out as "7->". Draw the bar instead,
-  % sized like the bar of this font's own |-> in every style, thicker in bold.
-  \protected\def\mapstochar{\mathrel{\mathpalette\ya@mapsbar\relax}}
-  \def\ya@mapsbar#1#2{%
-    \dimen@=\Umathquad#1\relax
-    \dimen2=\ifx\math@version\ya@boldname .05\dimen@\else .04\dimen@\fi
-    \vcenter{\hbox{\kern.056\dimen@
-      \vrule width\dimen2 height.26\dimen@ depth.26\dimen@
-      \kern-\dimen2\kern-.056\dimen@}}}
-  \def\ya@boldname{bold}
   % unicode-math (re)defines its symbol commands at \begin{document}, which
   % would replace ya-macros' \hat, \tilde, \bar, \Re, \Im, \div, \angles and
   % \Wedge (all names of Unicode symbols too). Put ours back afterwards.
