@@ -10,9 +10,10 @@
   "files.autoSave": "afterDelay",
   "files.autoSaveDelay": 1000,
 
-  // The PDF goes next to the .tex file (the default); everything else LaTeX
-  // writes (.aux, .log, .toc, ...) goes into a build/ folder, which is hidden
-  // from the file tree along with the .synctex.gz file.
+  // Everything LaTeX writes (.aux, .log, .toc, .synctex.gz, the PDF) goes into
+  // a build/ folder, hidden from the file tree. yalatex's latexmkrc (as
+  // ~/.latexmkrc) copies the PDF next to the .tex file.
+  "latex-workshop.latex.outDir": "%DIR%/build",
   "latex-workshop.latex.auxDir": "%DIR%/build",
   "files.exclude": {
     "**/build": true,
