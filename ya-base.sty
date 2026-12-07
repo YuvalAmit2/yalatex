@@ -128,8 +128,11 @@
 % \xsim[below]{above}, \xsimeq: like \xrightarrow
 \NewDocumentCommand\xsim{O{}m}{\ya@xstretch{223C}\sim{#1}{#2}}
 \NewDocumentCommand\xsimeq{O{}m}{\ya@xstretch{2243}\simeq{#1}{#2}}
-\ifdefined\Uhextensible\ifdefined\setmathfont
-  \def\ya@x#1#2#3{\RenewDocumentCommand#1{O{}m}{\ya@xstretch{#2}#3{##1}{##2}}}
+\newif\ifya@fontarrows
+\ifdefined\Uhextensible\ifdefined\setmathfont \ya@fontarrowstrue \fi\fi
+\ifya@fontarrows
+  % (Declare, not Renew: without extpfeil \xtwoheadrightarrow is new here.)
+  \def\ya@x#1#2#3{\DeclareDocumentCommand#1{O{}m}{\ya@xstretch{#2}#3{##1}{##2}}}
   \AtBeginDocument{% (unicode-math defines the symbols at \begin{document})
     \ya@x\xrightarrow{2192}\rightarrow
     \ya@x\xleftarrow{2190}\leftarrow
@@ -142,9 +145,12 @@
     \ya@x\xhookleftarrow{21A9}\hookleftarrow
     \ya@x\xtwoheadrightarrow{21A0}\twoheadrightarrow
     \ya@x\xtwoheadleftarrow{219E}\twoheadleftarrow}
-\fi\fi
-% (pdfLaTeX: mathtools' arrows are right; extpfeil adds the two-headed ones.)
-\RequirePackage{extpfeil}
+\else
+  % pdfLaTeX: mathtools' arrows are right; extpfeil adds the two-headed ones.
+  % Not with LuaLaTeX: extpfeil loads stmaryrd, whose font has no bold
+  % version and no 6.57pt size (five font warnings in every document).
+  \RequirePackage{extpfeil}
+\fi
 
 % eq: like align*, but a line gets a number exactly when it has a \label, and
 % the short display skips are used exactly when TeX would use them for \[ \]
