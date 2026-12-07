@@ -45,14 +45,27 @@ next push to the notes (or "Run workflow" on the Actions tab).
   label ids from the `.aux`, equation numbers as in the PDF (`\tag`s for
   MathJax), MathJax rendering at build time (CHTML, TeX in `data-tex`),
   defined-word links, text fonts subset to woff2.
-- `web/notes.css`, `web/notes.js` — the page: bar, contents sidebar, Show menu
-  and folding, hover previews (references, equations, defined words), notation
-  links in formulas, TeX-aware find. Ported from the LaTeXML version.
+- `web/notes.css`, `web/notes.js` — the page: bar, contents dropdown, Show
+  menu and folding, hover previews (references, equations, defined words; a
+  preview's pins keep it on the screen or freeze it in the text, its top strip
+  moves it, its corner resizes it), notation links in formulas, TeX-aware
+  find, text zoom (⌘+ / ⌘- / ⌘0 zoom the text and previews, not the bar;
+  remembered per browser). Ported from the LaTeXML version.
 - `setup.sh` — installs the libraries into the cache folder.
 - `tools/shot.mjs` — screenshots and checks in Chrome (needs playwright-core,
   see the file).
 
+## Pictures
+Diagrams (tikz-cd, TikZ, tableaux) are SVGs from dvisvgm, which make4ht
+draws magnified (×1.4); `build.mjs` undoes that and sizes each in em of the
+document's font size (`10pt`/`11pt`/`12pt` class option), so a diagram's
+letters are the size of the text, as in the PDF. An `\includegraphics` keeps
+TeX's width (`width=.2\textwidth` → the same share of the text, in em).
+
 ## Equation numbers
+Equations are numbered within chapters in a class with chapters (report,
+book), within sections otherwise (`ya-notes.sty`); a
+`\numberwithin{equation}{...}` in the notes' own preamble wins.
 tex4ht numbers equations badly under the mathjax option (one number per
 `align`, none for a labeled line of ya-base's `eq`), so `build.mjs` numbers them by the
 template's rules (ya-base's `eq`, an `align*` whose line is numbered exactly
@@ -60,6 +73,12 @@ when it has a `\label`) and fills in every `\eqref` (ya.cfg marks them). When
 the PDF's `.aux` is in the course's `build/` folder, every labeled equation is
 checked against it (MATH606: 32/32, MATH601: 11/11). If the rules in
 `ya-base.sty` change, `numberEquations` in `build.mjs` must follow.
+
+## make4ht's span merging
+make4ht's `joincharacters` filter merges neighbouring spans of one class with
+only a space between them, so `$a$ $b$` arrives as one formula `\(a\) \(b\)`;
+`cleanUp` splits them again. A formula with an undefined command (MathJax
+draws it in red) is listed as a problem.
 
 ## Known gaps
 - Only `\eqref` is fixed up: a `\ref`/`\cref` to an equation would show

@@ -84,9 +84,12 @@ body {
   margin: 0 auto;
   padding: calc(var(--bar-h) + 2.5rem) 1.25rem 6rem;
 }
-/* wide screens: the text sits near the left; the right side is the preview area */
-@media (min-width: 70rem) {
-  .ya-article { margin-left: clamp(1.5rem, 4vw, 4rem); margin-right: 0; }
+/* text zoom (notes.js: Cmd +/-): the text column grows, the bar doesn't; at
+   most the window's width, as with the browser's own zoom */
+.ya-article {
+  zoom: var(--ya-zoom, 1);
+  max-width: min(46rem, calc(100vw / var(--ya-zoom, 1) - 2.5rem));
+  padding-top: calc((var(--bar-h) / var(--ya-zoom, 1)) + 2.5rem);
 }
 p { margin: .45rem 0; }
 p.ya-cont { margin-top: 0; }
@@ -284,37 +287,37 @@ body.ya-toc-open .ya-toc { visibility: visible; opacity: 1; transform: none; }
 .ya-toc .ya-toc-num { display: inline-block; min-width: 1.7em; margin-right: .35em; font-variant-numeric: tabular-nums; }
 .ya-toc mjx-container { font-size: 100% !important; }
 
-/* ---------- hover previews ---------- */
-/* narrow screens: a floating box beside the word */
+/* ---------- hover previews: a box under the word ---------- */
 .ya-pop {
-  position: absolute; z-index: 28; width: max-content; max-width: min(38rem, calc(100vw - 1.5rem));
-  max-height: min(55vh, 28rem); overflow: auto; background: var(--bg); border: 1px solid var(--rule);
-  border-radius: 8px; box-shadow: var(--shadow); padding: .1rem .85rem .5rem; font-size: 1.02rem;
+  position: absolute; z-index: 28; width: max-content; max-width: min(calc(38rem * var(--ya-zoom, 1)), calc(100vw - 1.5rem));
+  max-height: min(60vh, calc(28rem * var(--ya-zoom, 1))); display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box;
+  background: var(--bg); border: 1px solid var(--rule);
+  border-radius: 8px; box-shadow: var(--shadow); font-size: 1.02rem;
 }
-/* wide screens: a column on the right, previews stacked in it */
-.ya-side {
-  position: fixed; z-index: 28; top: calc(var(--bar-h) + .75rem); right: 1rem; bottom: 1rem;
-  width: min(32rem, calc(100vw - 54rem)); min-width: 16rem;
-  display: flex; flex-direction: column; gap: .7rem; overflow-y: auto; pointer-events: none;
-  scrollbar-width: thin;
+.ya-pop-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 .85rem .5rem; zoom: var(--ya-zoom, 1); }
+.ya-pop-body > :first-child { margin-top: .1rem !important; }
+/* its top strip: freeze, pin (and close, once kept); drag it to move the box */
+.ya-pop-tools {
+  flex: none; display: flex; justify-content: flex-end; gap: .1rem; padding: .2rem .3rem 0;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
 }
-.ya-pop.ya-pop-side { position: relative; flex: none; width: auto; max-width: none; max-height: 60vh; pointer-events: auto; }
-.ya-pop.ya-pinned { border-color: var(--link); padding-top: 1.35rem; }
-.ya-pop-x { position: absolute; top: .3rem; left: .3rem; width: 1.15rem; height: 1.15rem; padding: .1rem; z-index: 1;
-  border: 0; border-radius: 50%; background: var(--panel); color: var(--muted); cursor: pointer; }
-.ya-pop-x:hover { color: var(--text); background: var(--rule); }
-.ya-pop-x svg { display: block; width: 100%; height: 100%; }
-/* the pin that appears at the top right of a word being hovered */
-.ya-pin {
-  position: fixed; z-index: 29; width: 1.35rem; height: 1.35rem; padding: .2rem; box-sizing: border-box;
-  border: 1px solid var(--rule); border-radius: 50%; background: var(--bg); color: var(--muted);
-  cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+body.ya-dragging, body.ya-dragging .ya-pop-tools { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.ya-pop-btn {
+  width: 1.45rem; height: 1.45rem; padding: .25rem; box-sizing: border-box; border: 0; border-radius: 4px;
+  background: none; color: var(--muted); opacity: .6; cursor: pointer;
 }
-.ya-pin svg { display: block; width: 100%; height: 100%; }
-.ya-pin:hover { color: var(--text); }
-.ya-pin.ya-on { color: #fff; background: var(--link); border-color: var(--link); }
-.ya-pop > .ya-box, .ya-pop > .ya-plain, .ya-pop > .ya-proof { margin: .6rem 0 .3rem; }
-.ya-pop > .ya-plain { border: 1px solid var(--rule); border-radius: 3px; padding: .1rem .7rem; }
+.ya-pop-btn svg { display: block; width: 100%; height: 100%; }
+.ya-pop:hover .ya-pop-btn { opacity: 1; }
+.ya-pop-btn:hover { background: var(--panel); color: var(--text); }
+.ya-pop-btn[aria-pressed="true"] { opacity: 1; color: var(--link); background: color-mix(in srgb, var(--link) 14%, transparent); }
+.ya-pop-x { display: none; }
+.ya-pop.ya-kept .ya-pop-x { display: block; }
+/* kept (pinned or frozen): its own size, resizable from the corner */
+.ya-pop.ya-kept { max-width: none; max-height: none; min-width: 9rem; min-height: 4rem; resize: both;
+  border-color: color-mix(in srgb, var(--link) 55%, var(--rule)); }
+.ya-pop.ya-pinned { position: fixed; }
+.ya-pop-body > .ya-box, .ya-pop-body > .ya-plain, .ya-pop-body > .ya-proof { margin: .6rem 0 .3rem; }
+.ya-pop-body > .ya-plain { border: 1px solid var(--rule); border-radius: 3px; padding: .1rem .7rem; }
 .ya-pop .ya-chev { display: none; }
 .ya-pop .ya-foldable { cursor: default; }
 .ya-pop .ya-collapsed > .ya-body { display: block; }
@@ -346,6 +349,15 @@ body.ya-toc-open .ya-toc { visibility: visible; opacity: 1; transform: none; }
 @keyframes ya-spin { to { transform: rotate(360deg); } }
 body.ya-ready .ya-loading { display: none; }
 
+/* ---------- text zoom: the new size, for a moment ---------- */
+.ya-zoom-note {
+  position: fixed; top: calc(var(--bar-h) + .6rem); left: 50%; transform: translateX(-50%); z-index: 45;
+  padding: .3rem .75rem; border-radius: 6px; background: var(--text); color: var(--bg);
+  font-family: var(--sans); font-size: .85rem; font-variant-numeric: tabular-nums;
+  opacity: 0; transition: opacity .25s; pointer-events: none;
+}
+.ya-zoom-note.ya-on { opacity: .85; transition: none; }
+
 /* ---------- small screens ---------- */
 @media (max-width: 40rem) {
   body { font-size: 1.08rem; }
@@ -356,6 +368,6 @@ body.ya-ready .ya-loading { display: none; }
   .ya-chev { left: -1.05rem; }
 }
 @media print {
-  .ya-bar, .ya-toc, .ya-side, .ya-pin, .ya-pop, .ya-chev, .ya-loading { display: none !important; }
+  .ya-bar, .ya-toc, .ya-zoom-note, .ya-pop, .ya-chev, .ya-loading { display: none !important; }
   .ya-article { margin: 0 auto !important; padding-top: 0; }
 }

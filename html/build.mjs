@@ -122,6 +122,26 @@ function cleanUp(doc) {
     if (/(r|bx|b)i$|ti|sl|it/.test(code)) wrap('i');
     if (/csc/.test(code)) span.className = 'ya-sc'; else unwrap(span);
   }
+  // make4ht's joincharacters filter merges neighbouring spans of one class
+  // that only a space separates: "$a$ $b$" comes out as one
+  // <span class="mathjax-inline">\(a\) \(b\)</span>, which MathJax would read
+  // as one formula with a literal "\)\(" in it. Split them again.
+  const reEsc = t => t.replace(/[\\()[\]]/g, '\\$&');
+  for (let [cls, close, open] of [['mathjax-inline', '\\)', '\\('], ['mathjax-block', '\\]', '\\[']]) {
+    [close, open] = [reEsc(close), reEsc(open)];
+    const join = new RegExp(`${close}(\\s*)${open}`);
+    for (const span of [...doc.querySelectorAll(`span.${cls}`)]) {
+      if (span.children.length || !join.test(span.textContent)) continue;
+      const parts = span.textContent.split(new RegExp(`(?<=${close})(\\s*)(?=${open})`));
+      const nodes = parts.map((t, i) => {
+        if (i % 2) return doc.createTextNode(t);
+        const e = span.cloneNode(false);
+        e.textContent = t;
+        return e;
+      });
+      span.replaceWith(...nodes);
+    }
+  }
   // empty paragraphs tex4ht leaves around blocks
   for (const p of doc.querySelectorAll('p')) {
     if (!p.textContent.trim() && !p.querySelector('img, a[id], span[class^="mathjax"], svg')) p.remove();
@@ -317,8 +337,16 @@ function sections(doc) {
   body.replaceChildren(article);
 }
 
-// tex4ht's SVG pictures: sized in em (pt / 10.95, the document's font size),
-// so they scale with the text like the PDF.
+// tex4ht's SVG pictures: sized in em (TeX's pt / the document's font size),
+// so they scale with the text and stand to it as in the PDF.
+let FONT_PT = 0;
+function fontPt() {
+  if (!FONT_PT) {
+    const opts = fs.readFileSync(path.join(work, findMain()), 'utf8').match(/\\documentclass\s*\[([^\]]*)\]/)?.[1] || '';
+    FONT_PT = {10: 10, 11: 10.95, 12: 12}[opts.match(/\b(1[012])pt\b/)?.[1] || 10];
+  }
+  return FONT_PT;
+}
 function pictures(doc, htmlDir) {
   const files = [];
   for (const img of doc.querySelectorAll('img[src]')) {
@@ -336,8 +364,12 @@ function pictures(doc, htmlDir) {
     if (name !== src) img.setAttribute('src', name);
     files.push([name, file]);
     if (!/\.svg$/i.test(name)) {
-      // a photo or scan: its own shape, at most the text width (tex4ht's
-      // width/height are a guess, often square)
+      // a photo or scan: its own shape, at most the text width. tex4ht's
+      // width is TeX's, in pt (\includegraphics[width=.2\textwidth]): kept,
+      // in em, so it stands to the text as in the PDF; its height is a
+      // guess (often square)
+      const wpt = parseFloat(img.getAttribute('width'));
+      if (wpt > 0) img.style.width = `${(wpt / fontPt()).toFixed(3)}em`;
       img.removeAttribute('width');
       img.removeAttribute('height');
       img.className = 'ya-img';
@@ -345,9 +377,12 @@ function pictures(doc, htmlDir) {
       if (p?.tagName === 'P' && p.textContent.trim() === '') p.className = 'ya-pic-row';
       continue;
     }
-    const svg = fs.readFileSync(file, 'utf8').slice(0, 600);
-    const w = svg.match(/<svg[^>]*\swidth='([\d.]+)pt'/) || svg.match(/<svg[^>]*\swidth="([\d.]+)pt"/);
-    if (w) img.style.width = `${(parseFloat(w[1]) / 10.95).toFixed(3)}em`;
+    const svg = fs.readFileSync(file, 'utf8');
+    const w = svg.match(/<svg[^>]*\swidth=['"]([\d.]+)pt['"]/);
+    // dvisvgm draws the page magnified (make4ht passes it a zoom, 1.4 by
+    // default): its first matrix says by how much
+    const zoom = parseFloat(svg.match(/<g id=['"]page1['"] transform=['"]matrix\(([\d.]+) 0 0 \1 0 0\)['"]/)?.[1]) || 1;
+    if (w) img.style.width = `${(parseFloat(w[1]) / zoom / fontPt()).toFixed(3)}em`;
     img.removeAttribute('width');
     img.removeAttribute('height');
     img.className = 'ya-pic';
@@ -374,8 +409,8 @@ function pictures(doc, htmlDir) {
 // tex4ht hands numbered environments (align, equation, ...) to MathJax as
 // text, and numbers them badly itself: one number per environment, none for
 // a labeled line of eq. So the build numbers them, by the template's
-// rules: equations are numbered within sections (\numberwithin{equation}
-// {section}); a line of align, equation, gather, multline gets a number
+// rules: equations are numbered within chapters in a class that has them
+// (report, book), within sections otherwise (ya-notes.sty); a line of align, equation, gather, multline gets a number
 // unless \nonumber/\notag; a line of ya-base's eq (an align*) gets one
 // exactly when it has a \label. Each numbered line gets its number as a
 // \tag for MathJax, and each \label an anchor of that name after the display;
@@ -386,11 +421,19 @@ const EQ = new Map();   // label -> {num, node}
 
 function numberEquations(doc) {
   let secNum = '0', count = 0;
+  // the counter the equation number is within: the chapter, or the section
+  // in a class without chapters (article)
+  const mainTex = fs.readFileSync(path.join(work, findMain()), 'utf8');
+  const cls = mainTex.match(/\\documentclass\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/)?.[1].trim();
+  // (a \numberwithin{equation}{...} or \counterwithin in the notes' own preamble wins)
+  const own = mainTex.split('\\begin{document}')[0].replace(/(^|[^\\])%.*$/gm, '$1')
+    .match(/\\(?:numberwithin|counterwithin)\s*\{equation\}\s*\{(chapter|section)\}/)?.[1];
+  const chapters = own ? own === 'chapter'
+    : cls ? /^(report|book|memoir|scrreprt|scrbook)$/.test(cls) : !!doc.querySelector('section.ya-sec-1');
+  const within = chapters ? 'ya-sec-1' : 'ya-sec-2';
   for (const node of doc.querySelectorAll('section.ya-sec, .mathjax-env')) {
     if (node.tagName === 'SECTION') {
-      if (node.classList.contains('ya-sec-2') || node.classList.contains('ya-sec-1')) {
-        if (node.dataset.num) { secNum = node.dataset.num; count = 0; }
-      }
+      if (node.classList.contains(within) && node.dataset.num) { secNum = node.dataset.num; count = 0; }
       continue;
     }
     const tex = node.textContent.trim();
@@ -605,6 +648,11 @@ async function renderMath(doc) {
     if (html.includes('<mjx-merror')) {
       const msg = html.match(/data-mjx-error="([^"]*)"/)?.[1] || 'error';
       problem(`MathJax: ${msg}: ${tex.slice(0, 80)}`);
+    }
+    // an undefined control sequence: MathJax writes it out in red
+    for (const m of html.matchAll(/<mjx-mtext style="color: red;"[^>]*>([\s\S]*?)<\/mjx-mtext>/g)) {
+      const name = [...m[1].matchAll(/mjx-c([0-9A-F]+)/g)].map(c => String.fromCodePoint(parseInt(c[1], 16))).join('');
+      problem(`MathJax: undefined ${name || 'command'} in: ${source.slice(0, 80)}`);
     }
     const wrap = doc.createElement(display ? 'div' : 'span');
     wrap.className = display ? 'ya-math ya-display ya-block' : 'ya-math';

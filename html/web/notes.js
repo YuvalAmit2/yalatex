@@ -9,10 +9,12 @@
  *     code point, e.g. mjx-c1D465)
  *   - defined words: a.ya-tl[data-ya-term=N]; data.terms[N] = definition ids
  *
- * Features: top bar, sidebar contents (hideable), Show menu (fold or unfold
- * all proofs, boxes, extras, sections), foldable statements, proofs and
- * sections, hover previews of references and defined words, notation linked
- * in formulas, find-in-page that understands TeX, permalinks, dark mode.
+ * Features: top bar, contents dropdown, Show menu (fold or unfold all
+ * proofs, boxes, extras, sections), foldable statements, proofs and
+ * sections, hover previews of references and defined words (pin one to the
+ * screen or freeze it in the text; move and resize it), notation linked in
+ * formulas, find-in-page that understands TeX, text zoom (Cmd +/-/0),
+ * permalinks, dark mode.
  * The page reads normally with JavaScript off.
  */
 (function () {
@@ -85,6 +87,7 @@
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>',
     hide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 4.5h18M10 9.5h11M10 14.5h11M3 19.5h18"/><path d="M3 12l4.5-3.5v7z" fill="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>',
     pin: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M9 3h6l-1 6 3 4H7l3-4z"/><path d="M12 13v8" stroke-width="2" stroke-linecap="round"/></svg>',
+    freeze: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.2 4.2 12 6.6l2.8-2.4M9.2 19.8 12 17.4l2.8 2.4"/></svg>',
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>',
     theme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4v16A8 8 0 0 0 12 4z" fill="currentColor"/></svg>'
@@ -96,6 +99,41 @@
     else D.documentElement.removeAttribute('data-theme');
   }
   applyTheme(store.get('theme'));
+
+  // ---------------------------------------------------------------- text zoom
+  // Cmd (Ctrl) + / - / 0 zoom the text (and previews) instead of the whole
+  // page: the bar and menus keep their size. Remembered in this browser.
+  var ZOOMS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+  function zoomNow() { var z = parseFloat(store.get('zoom')); return z >= ZOOMS[0] && z <= ZOOMS[ZOOMS.length - 1] ? z : 1; }
+  function applyZoom(z) { D.documentElement.style.setProperty('--ya-zoom', String(z)); }
+  applyZoom(zoomNow());
+  function setupZoom() {
+    var note = null, noteTimer = null;
+    D.addEventListener('keydown', function (e) {
+      if (!(isMac ? e.metaKey : e.ctrlKey) || e.altKey) return;
+      var k = e.key, c = e.code, z = zoomNow(), next;
+      if (k === '=' || k === '+' || c === 'Equal' || c === 'NumpadAdd')
+        next = ZOOMS.filter(function (v) { return v > z + 1e-3; })[0] || z;
+      else if (k === '-' || k === '_' || c === 'Minus' || c === 'NumpadSubtract')
+        next = ZOOMS.filter(function (v) { return v < z - 1e-3; }).pop() || z;
+      else if (k === '0' || c === 'Digit0' || c === 'Numpad0') next = 1;
+      else return;
+      e.preventDefault();     // not the browser's own zoom
+      if (next !== z) {
+        // keep the line at the top of the window where it is
+        var bar = barHeight(), probe = D.elementFromPoint(article.getBoundingClientRect().left + article.clientWidth * z / 2, bar + 12);
+        var anchor = probe && article.contains(probe) ? probe : null, before = anchor && anchor.getBoundingClientRect().top;
+        applyZoom(next);
+        store.set('zoom', next === 1 ? null : String(next));
+        if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - before);
+      }
+      if (!note) { note = el('div', { 'class': 'ya-zoom-note ya-ui', role: 'status' }); D.body.appendChild(note); }
+      note.textContent = Math.round(next * 100) + '%';
+      note.classList.add('ya-on');
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(function () { note.classList.remove('ya-on'); }, 900);
+    });
+  }
 
   var article;
   function init() {
@@ -109,6 +147,7 @@
     buildToc();
     setupShowMenu();
     setupPreviews();
+    setupZoom();
     setupSearch();
     linkNotation();
     setupLinks();
@@ -433,13 +472,12 @@
   // Hovering a reference shows what it points to; previews can nest. On touch
   // screens, the first tap previews and the preview has a link to go there.
   var touch = window.matchMedia && window.matchMedia('(hover: none)').matches;
-  // Wide screens: previews open in a column on the right (nested ones below
-  // their parent, or above it when something is already below), and a pin
-  // keeps one there. Narrow screens: a floating box next to the word.
-  var SIDE = window.matchMedia('(min-width: 70rem)');
-  var entries = [];         // open previews: {el, link, parent, pinned, pin}
-  var column = null;        // the right-hand column (made when first needed)
-  var pins = [];            // pin buttons: {el, link}
+  // A preview floats under the word (or above it when there is no room). Its
+  // top strip has two pins: one keeps it on the screen (it stays put while the
+  // page scrolls; drag the strip to move it, the corner to resize it), the
+  // other freezes it where it is in the text (it scrolls away with the page).
+  // A kept preview has an x to close it.
+  var entries = [];         // open previews: {el, link, parent, mode}  mode: null, 'pin' or 'freeze'
   var showTimer = null, hideTimer = null, hoverNode = null;
   var LINK = 'a, [data-ya-term]';
 
@@ -517,18 +555,17 @@
     if (i < 0) return;
     entries.splice(i, 1);
     e.el.remove();
-    pins = pins.filter(function (p) { if (p.link === e.link && p.entry === e) { p.el.remove(); return false; } return true; });
     entries.slice().forEach(function (c) {
       if (c.parent !== e) return;
-      if (c.pinned) c.parent = null; else removeEntry(c);
+      if (c.mode) c.parent = null; else removeEntry(c);
     });
   }
-  function closeUnpinned() { entries.slice().forEach(function (e) { if (!e.pinned) removeEntry(e); }); }
-  function closeAll() { entries.slice().forEach(removeEntry); removeStrayPins(); }
-  function sideColumn() {
-    if (!column) { column = el('div', { 'class': 'ya-side ya-ui' }); D.body.appendChild(column); }
-    return column;
+  function closeUnpinned() {
+    var n = 0;
+    entries.slice().forEach(function (e) { if (!e.mode && entries.indexOf(e) >= 0) { removeEntry(e); n++; } });
+    return n;
   }
+  function closeAll() { entries.slice().forEach(removeEntry); }
 
   function openPop(a) {
     var t = previewTarget(a);
@@ -536,30 +573,26 @@
     var parent = entryOf(a);
     var have = entryFor(a, parent);
     if (have) return have;
-    entries.slice().forEach(function (e) { if (e.parent === parent && !e.pinned) removeEntry(e); });
+    entries.slice().forEach(function (e) { if (e.parent === parent && !e.mode) removeEntry(e); });
     var pop = el('div', { 'class': 'ya-pop', role: 'dialog' });
+    var body = el('div', { 'class': 'ya-pop-body' });
     var all = a.hasAttribute('data-ya-term') ? previewTargets(a) : [t];
-    all.forEach(function (d) { pop.appendChild(previewContent(d)); });
+    all.forEach(function (d) { body.appendChild(previewContent(d)); });
     if (touch) {
       var go = el('a', { 'class': 'ya-pop-go', href: a.getAttribute('href') || '#' + all[0].id });
       go.textContent = 'Go there →';
-      pop.appendChild(go);
+      body.appendChild(go);
     }
-    var e = { el: pop, link: a, parent: parent, pinned: false };
-    if (SIDE.matches) {
-      pop.classList.add('ya-pop-side');
-      var col = sideColumn();
-      if (!parent) col.appendChild(pop);
-      else if (!parent.el.nextElementSibling) col.insertBefore(pop, null);           // below
-      else col.insertBefore(pop, parent.el);                                           // below is taken: above
-      if (parent) pop.scrollIntoView({ block: 'nearest' });
-    } else {
-      D.body.appendChild(pop);
-      place(pop, a);
-    }
+    var e = { el: pop, link: a, parent: parent, mode: null };
+    pop.appendChild(popTools(e));
+    pop.appendChild(body);
+    D.body.appendChild(pop);
+    place(pop, a);
     pop.addEventListener('mouseenter', function () { clearTimeout(hideTimer); });
     pop.addEventListener('mouseleave', scheduleHide);
+    pop.addEventListener('pointerdown', function () { raise(e); });
     entries.push(e);
+    raise(e);
     return e;
   }
   function place(pop, a) {
@@ -575,60 +608,79 @@
     pop.style.top = (top + sy) + 'px';
   }
 
-  // ---- pins (wide screens, with a mouse)
-  function canPin() { return SIDE.matches && !touch; }
-  function pinFor(a) {
-    for (var i = 0; i < pins.length; i++) if (pins[i].link === a) return pins[i];
-    var b = el('button', { 'class': 'ya-pin ya-ui', type: 'button', 'aria-label': 'Pin this preview', title: 'Pin' }, ICON.pin);
-    b.addEventListener('click', function (ev) {
-      ev.preventDefault(); ev.stopPropagation();
-      var p = pins.filter(function (x) { return x.el === b; })[0];
-      var e = entryFor(p.link, entryOf(p.link));
-      if (!e) e = openPop(p.link);
-      if (e) setPinned(e, !e.pinned);
+  // ---- the strip at the top of a preview: pins, close; drag it to move the preview
+  function popTools(e) {
+    var tools = el('div', { 'class': 'ya-pop-tools' });
+    function btn(cls, icon, label) {
+      var b = el('button', { 'class': 'ya-pop-btn ' + cls, type: 'button', 'aria-label': label, title: label }, icon);
+      tools.appendChild(b);
+      return b;
+    }
+    var freeze = btn('ya-pop-freeze', ICON.freeze, 'Freeze here');
+    var pin = btn('ya-pop-pin', ICON.pin, 'Keep on screen');
+    var x = btn('ya-pop-x', ICON.x, 'Close');
+    freeze.setAttribute('aria-pressed', 'false');
+    pin.setAttribute('aria-pressed', 'false');
+    freeze.addEventListener('click', function () { setMode(e, e.mode === 'freeze' ? null : 'freeze'); });
+    pin.addEventListener('click', function () { setMode(e, e.mode === 'pin' ? null : 'pin'); });
+    x.addEventListener('click', function () { removeEntry(e); });
+    // dragging the strip moves the preview (and keeps it on screen)
+    var drag = null;
+    tools.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0 || ev.target.closest('button')) return;
+      ev.preventDefault();
+      if (!e.mode) setMode(e, 'pin');
+      drag = { x: ev.clientX, y: ev.clientY, left: parseFloat(e.el.style.left) || 0, top: parseFloat(e.el.style.top) || 0 };
+      tools.setPointerCapture(ev.pointerId);
+      D.body.classList.add('ya-dragging');
     });
-    D.body.appendChild(b);
-    var p = { el: b, link: a, entry: null };
-    pins.push(p);
-    return p;
-  }
-  function setPinned(e, on) {
-    e.pinned = on;
-    e.el.classList.toggle('ya-pinned', on);
-    var x = e.el.querySelector(':scope > .ya-pop-x');
-    if (on && !x) {
-      x = el('button', { 'class': 'ya-pop-x', type: 'button', 'aria-label': 'Unpin', title: 'Unpin' }, ICON.x);
-      x.addEventListener('click', function () { setPinned(e, false); scheduleHide(); });
-      e.el.insertBefore(x, e.el.firstChild);
-    } else if (!on && x) x.remove();
-    var p = pins.filter(function (q) { return q.link === e.link; })[0];
-    if (p) { p.entry = e; p.el.classList.toggle('ya-on', on); p.el.setAttribute('aria-pressed', String(on)); p.el.title = on ? 'Unpin' : 'Pin'; }
-    placePins();
-    if (!on) scheduleHide();
-  }
-  function placePins() {
-    var bar = barHeight(), vh = window.innerHeight, col = column && column.getBoundingClientRect();
-    pins.forEach(function (p) {
-      var a = p.link, ok = D.contains(a);
-      var r = ok && (a.getClientRects().length ? a.getClientRects()[a.getClientRects().length - 1] : null);
-      if (r) {
-        var inCol = a.closest('.ya-side');
-        if (r.bottom < (inCol ? col.top : bar) || r.top > (inCol ? col.bottom : vh)) r = null;
-        else if (inCol) { var pe = a.closest('.ya-pop').getBoundingClientRect(); if (r.top < pe.top || r.bottom > pe.bottom) r = null; }
-      }
-      p.el.style.display = r ? '' : 'none';
-      if (r) { p.el.style.left = (r.right - 5) + 'px'; p.el.style.top = (Math.max(r.top - 14, inCol ? col.top : bar)) + 'px'; }
+    tools.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      var left = drag.left + ev.clientX - drag.x, top = drag.top + ev.clientY - drag.y;
+      if (e.mode === 'pin') {   // keep the strip reachable
+        left = Math.min(Math.max(left, 40 - e.el.offsetWidth), D.documentElement.clientWidth - 40);
+        top = Math.min(Math.max(top, barHeight()), window.innerHeight - 30);
+      } else top = Math.max(top, 0);
+      e.el.style.left = left + 'px';
+      e.el.style.top = top + 'px';
     });
+    function end() { drag = null; D.body.classList.remove('ya-dragging'); }
+    tools.addEventListener('pointerup', end);
+    tools.addEventListener('pointercancel', end);
+    return tools;
   }
-  function removeStrayPins() {
-    pins = pins.filter(function (p) {
-      var keep = (p.entry && p.entry.pinned) || (hoverNode && hoverNode.closest && (p.link.contains(hoverNode) || p.el.contains(hoverNode)));
-      if (!keep) p.el.remove();
-      return keep;
+  // mode: 'pin' (fixed on the screen), 'freeze' (fixed in the text) or null (an ordinary preview)
+  function setMode(e, mode) {
+    var pop = e.el, r = pop.getBoundingClientRect();
+    if (mode && !e.mode) {   // its size from now on is its own (the corner resizes it)
+      pop.style.width = r.width + 'px';
+      pop.style.height = r.height + 'px';
+    }
+    e.mode = mode;
+    pop.classList.toggle('ya-kept', !!mode);
+    pop.classList.toggle('ya-pinned', mode === 'pin');
+    pop.classList.toggle('ya-frozen', mode === 'freeze');
+    pop.querySelector('.ya-pop-pin').setAttribute('aria-pressed', String(mode === 'pin'));
+    pop.querySelector('.ya-pop-freeze').setAttribute('aria-pressed', String(mode === 'freeze'));
+    var fixed = mode === 'pin';
+    pop.style.left = (r.left + (fixed ? 0 : window.scrollX)) + 'px';
+    pop.style.top = (r.top + (fixed ? 0 : window.scrollY)) + 'px';
+    raise(e);
+    if (!mode) scheduleHide();
+  }
+  // the preview last touched is on top (still under the bar, which is at 30)
+  function raise(e) { entries.forEach(function (x) { x.el.style.zIndex = x === e ? 29 : 28; }); }
+  // pinned previews stay on the screen when the window shrinks
+  function keepOnScreen() {
+    var vw = D.documentElement.clientWidth, vh = window.innerHeight;
+    entries.forEach(function (e) {
+      if (e.mode !== 'pin') return;
+      var r = e.el.getBoundingClientRect();
+      e.el.style.left = Math.min(Math.max(r.left, 40 - r.width), vw - 40) + 'px';
+      e.el.style.top = Math.min(Math.max(r.top, barHeight()), vh - 30) + 'px';
     });
   }
 
-  function hideDelay() { return SIDE.matches ? 600 : PREVIEW_HIDE_DELAY; }   // the way to the right column is long
   function scheduleHide() {
     clearTimeout(hideTimer);
     hideTimer = setTimeout(function () {
@@ -636,13 +688,12 @@
       function mark(e) { for (; e; e = e.parent) if (keep.indexOf(e) < 0) keep.push(e); }
       if (n && n.closest) {
         mark(entryOf(n));
-        var a = n.closest(LINK), pn = n.closest('.ya-pin');
-        if (pn) a = (pins.filter(function (p) { return p.el === pn; })[0] || {}).link;
+        var a = n.closest(LINK);
         if (a) mark(entryFor(a, entryOf(a)));
       }
-      entries.slice().forEach(function (e) { if (!e.pinned && keep.indexOf(e) < 0) removeEntry(e); });
-      removeStrayPins();
-    }, hideDelay());
+      if (D.body.classList.contains('ya-dragging')) return;
+      entries.slice().forEach(function (e) { if (!e.mode && keep.indexOf(e) < 0 && entries.indexOf(e) >= 0) removeEntry(e); });
+    }, PREVIEW_HIDE_DELAY);
   }
   function setupPreviews() {
     if (!touch) {
@@ -652,10 +703,8 @@
         clearTimeout(showTimer);
         if (a && previewTarget(a)) {
           clearTimeout(hideTimer);
-          if (canPin()) { pinFor(a); placePins(); }
           showTimer = setTimeout(function () { if (hoverNode && a.contains(hoverNode)) openPop(a); }, PREVIEW_DELAY);
-        } else if (e.target.closest && e.target.closest('.ya-pin')) clearTimeout(hideTimer);
-        else if (entries.length || pins.length) scheduleHide();
+        } else if (entries.length) scheduleHide();
       });
       D.addEventListener('mouseleave', function () { hoverNode = null; scheduleHide(); });
     } else {
@@ -667,14 +716,9 @@
         if (!e.target.closest('.ya-pop')) closeUnpinned();
       }, true);
     }
-    D.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
-    window.addEventListener('resize', function () { closeUnpinned(); placePins(); });
-    var queued = false;
-    window.addEventListener('scroll', function () {
-      if (!pins.length || queued) return;
-      queued = true; requestAnimationFrame(function () { queued = false; placePins(); });
-    }, { passive: true, capture: true });
-    if (SIDE.addEventListener) SIDE.addEventListener('change', closeAll);
+    // Escape closes the ordinary previews; pressed again, the kept ones too
+    D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !closeUnpinned()) closeAll(); });
+    window.addEventListener('resize', function () { closeUnpinned(); keepOnScreen(); });
   }
 
   // ================================================================ TeX matching
