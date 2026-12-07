@@ -9,7 +9,8 @@
 \RequirePackage{hyperref}
 \RequirePackage[nameinlink,capitalise]{cleveref}
 \hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=TealBlue}
-\numberwithin{equation}{section}
+% equations: (chapter.n) in a class with chapters (report, book), (section.n) otherwise
+\ifdefined\chapter\numberwithin{equation}{chapter}\else\numberwithin{equation}{section}\fi
 
 %%% Sections of Table of Contents %%%
 % Customize section formatting
