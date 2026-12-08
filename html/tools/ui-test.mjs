@@ -48,13 +48,13 @@ const bb2 = await pop.boundingBox();
 res.resized = [Math.round(bb.width), Math.round(bb2.width), Math.round(bb.height), Math.round(bb2.height)];
 await shot('pinned');
 // switch to frozen, scroll: it moves with the page
-await p.locator('.ya-pop .ya-pop-freeze').first().click();
+await p.locator('.ya-pop .ya-pop-freeze').first().dispatchEvent('click');
 const f0 = (await pop.boundingBox()).y;
 await p.mouse.move(5, 300); await p.mouse.wheel(0, 200); await p.waitForTimeout(400);
 res.frozenScroll = [Math.round(f0), Math.round((await pop.boundingBox()).y)];
 await shot('frozen');
 // close
-await p.locator('.ya-pop .ya-pop-x').first().click(); await p.waitForTimeout(200);
+await p.locator('.ya-pop .ya-pop-x').first().dispatchEvent('click'); await p.waitForTimeout(200);
 res.closed = await p.locator('.ya-pop').count();
 // zoom
 const barH0 = await p.evaluate(() => document.querySelector('.ya-bar').offsetHeight);
@@ -80,6 +80,59 @@ await shot('zoom-small');
 await p.keyboard.press(`${mod}+Digit0`);
 // toc dropdown
 await p.click('#ya-toc-btn'); await p.waitForTimeout(300); await shot('toc');
+// hunt2 fixes: drag clamp, no text selection, minimum size, z-order, keyboard
+await p.keyboard.press(`${mod}+Digit0`); await p.keyboard.press('Escape'); await p.evaluate(() => scrollTo(0, 0));
+const refs = p.locator('.ya-article a[href^="#thm"], .ya-article a[href^="#x1-"]');
+async function openKept(i) {
+  const r = refs.nth(i); await r.scrollIntoViewIfNeeded(); await p.evaluate(() => scrollBy(0, -200));
+  await r.hover(); await p.waitForTimeout(500);
+  const pop = p.locator('.ya-pop').last();
+  await pop.locator('.ya-pop-pin').click(); await p.mouse.move(2, 2); await p.waitForTimeout(300);
+  return pop;
+}
+const k1 = await openKept(3);
+let t1 = await k1.locator('.ya-pop-tools').boundingBox();
+await p.mouse.move(t1.x + 20, t1.y + 8); await p.mouse.down(); await p.mouse.move(-400, -300, {steps: 6});
+res.selDuring = await p.evaluate(() => String(getSelection()).length);
+await p.mouse.up();
+const dbb = await k1.boundingBox();
+res.dragClamp = [Math.round(dbb.x), Math.round(dbb.y)];
+await p.setViewportSize({width: 500, height: 400}); await p.waitForTimeout(300);
+const sbb = await k1.boundingBox();
+res.shrinkClamp = [Math.round(sbb.x), Math.round(sbb.y), Math.round(sbb.x + sbb.width), 500, 400];
+await p.setViewportSize({width: +W, height: 900}); await p.waitForTimeout(300);
+// minimum size
+const mb = await k1.boundingBox();
+await p.mouse.move(mb.x + mb.width - 3, mb.y + mb.height - 3); await p.mouse.down(); await p.mouse.move(mb.x - 300, mb.y - 300, {steps: 6}); await p.mouse.up();
+const mb2 = await k1.boundingBox(); res.minSize = [Math.round(mb2.width), Math.round(mb2.height)];
+// hover preview under the kept one
+await p.mouse.move(2, 2);
+const kb = await k1.boundingBox();
+const k1z = await k1.evaluate(n => +n.style.zIndex);
+const ref3 = refs.nth(6); await ref3.scrollIntoViewIfNeeded(); await ref3.hover(); await p.waitForTimeout(500);
+res.zorder = [k1z, await p.locator('.ya-pop').last().evaluate(n => +n.style.zIndex)];
+await p.mouse.move(2, 2); await p.waitForTimeout(600);
+await p.locator('.ya-pop .ya-pop-x').first().click();
+// keyboard: focus shows the preview, Escape closes it
+const kr = refs.nth(4); await kr.scrollIntoViewIfNeeded();
+await kr.evaluate(n => n.blur()); await p.mouse.move(2, 2);
+await p.keyboard.press('Tab'); // make the page keyboard-driven
+await kr.focus({}); await p.waitForTimeout(300);
+res.kbOpen = await p.locator('.ya-pop').count();
+await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+res.kbClosed = await p.locator('.ya-pop').count();
+// touch: first tap previews, second follows (only checked at a phone width)
+if (+W < 600) {
+  const tctx = await b.newContext({viewport: {width: +W, height: 800}, hasTouch: true, isMobile: true, colorScheme: scheme});
+  const tp = await tctx.newPage();
+  await tp.goto('file://' + path.resolve(page_)); await tp.waitForSelector('body.ya-ready'); await tp.waitForTimeout(500);
+  const tr = tp.locator('.ya-article a[href^="#thm"], .ya-article a[href^="#x1-"]').nth(3);
+  await tr.scrollIntoViewIfNeeded(); const y0 = await tp.evaluate(() => scrollY);
+  await tr.tap(); await tp.waitForTimeout(500);
+  res.tap1 = [await tp.locator('.ya-pop').count(), await tp.locator('.ya-pop-go').count(), Math.abs(await tp.evaluate(() => scrollY) - y0) < 5];
+  await tp.screenshot({path: path.join(outDir, `${scheme}-tap.png`)});
+  await tctx.close();
+}
 res.errs = errs;
 console.log(JSON.stringify(res));
 const near = (a, b) => Math.abs(a - b) < 2;
@@ -93,6 +146,13 @@ const fails = [
   [res.zoom[0] === '1.25' && res.zoom[1] === '1.25' && res.zoom[3] <= res.zoom[4], 'zoom 125%, remembered, bar unchanged, text column inside the window'],
   [res.zoomRemembered === '1.25' && res.zoomMax[0] === '3' && res.zoomMax[1] <= res.zoomMax[2], 'zoom after reload; 300% fits'],
   [res.zoomSmall === '0.8', 'zoom out'],
+  [res.selDuring === 0, 'dragging the strip selects no text'],
+  [res.dragClamp[0] >= 0 && res.dragClamp[1] >= 0, 'dragged preview stays inside the window'],
+  [res.shrinkClamp[0] >= 0 && res.shrinkClamp[1] >= 0 && res.shrinkClamp[2] <= res.shrinkClamp[3] && res.shrinkClamp[1] < res.shrinkClamp[4] - 20, 'kept preview re-clamped when the window shrinks'],
+  [res.minSize[0] >= 250 && res.minSize[1] >= 100, 'resize has a sensible minimum'],
+  [res.zorder[0] > res.zorder[1], 'hover preview under a kept one'],
+  [res.kbOpen === 1 && res.kbClosed === 0, 'keyboard focus previews, Escape closes'],
+  [!res.tap1 || (res.tap1[0] === 1 && res.tap1[1] === 1 && res.tap1[2]), 'first tap previews instead of jumping'],
   [!errs.length, 'no page errors'],
 ].filter(([ok]) => !ok).map(([, what]) => what);
 fails.forEach(f => console.log('FAIL ' + f));

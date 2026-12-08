@@ -313,7 +313,7 @@ body.ya-dragging, body.ya-dragging .ya-pop-tools { cursor: grabbing; user-select
 .ya-pop-x { display: none; }
 .ya-pop.ya-kept .ya-pop-x { display: block; }
 /* kept (pinned or frozen): its own size, resizable from the corner */
-.ya-pop.ya-kept { max-width: none; max-height: none; min-width: 9rem; min-height: 4rem; resize: both;
+.ya-pop.ya-kept { max-width: none; max-height: none; min-width: 16rem; min-height: 6.5rem; resize: both;
   border-color: color-mix(in srgb, var(--link) 55%, var(--rule)); }
 .ya-pop.ya-pinned { position: fixed; }
 .ya-pop-body > .ya-box, .ya-pop-body > .ya-plain, .ya-pop-body > .ya-proof { margin: .6rem 0 .3rem; }

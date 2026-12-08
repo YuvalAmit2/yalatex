@@ -479,6 +479,8 @@
   // A kept preview has an x to close it.
   var entries = [];         // open previews: {el, link, parent, mode}  mode: null, 'pin' or 'freeze'
   var showTimer = null, hideTimer = null, hoverNode = null;
+  var touched = touch;     // the last pointer was a finger (also in a narrow desktop window with a touch screen)
+  D.addEventListener('pointerdown', function (ev) { touched = touch || ev.pointerType === 'touch'; }, true);
   var LINK = 'a, [data-ya-term]';
 
   function previewTarget(a) {
@@ -578,7 +580,7 @@
     var body = el('div', { 'class': 'ya-pop-body' });
     var all = a.hasAttribute('data-ya-term') ? previewTargets(a) : [t];
     all.forEach(function (d) { body.appendChild(previewContent(d)); });
-    if (touch) {
+    if (touched) {
       var go = el('a', { 'class': 'ya-pop-go', href: a.getAttribute('href') || '#' + all[0].id });
       go.textContent = 'Go there →';
       body.appendChild(go);
@@ -592,7 +594,9 @@
     pop.addEventListener('mouseleave', scheduleHide);
     pop.addEventListener('pointerdown', function () { raise(e); });
     entries.push(e);
-    raise(e);
+    var fromKept = false;
+    for (var q = parent; q; q = q.parent) if (q.mode) fromKept = true;
+    if (fromKept) raise(e); else pop.style.zIndex = 27;   // a hover preview opens under the kept ones
     return e;
   }
   function place(pop, a) {
@@ -626,9 +630,13 @@
     x.addEventListener('click', function () { removeEntry(e); });
     // dragging the strip moves the preview (and keeps it on screen)
     var drag = null;
+    tools.addEventListener('selectstart', function (ev) { ev.preventDefault(); });
+    tools.addEventListener('mousedown', function (ev) { if (!ev.target.closest('button')) ev.preventDefault(); });
     tools.addEventListener('pointerdown', function (ev) {
       if (ev.button !== 0 || ev.target.closest('button')) return;
       ev.preventDefault();
+      var sel = window.getSelection && window.getSelection();
+      if (sel && sel.removeAllRanges) sel.removeAllRanges();
       if (!e.mode) setMode(e, 'pin');
       drag = { x: ev.clientX, y: ev.clientY, left: parseFloat(e.el.style.left) || 0, top: parseFloat(e.el.style.top) || 0 };
       tools.setPointerCapture(ev.pointerId);
@@ -637,12 +645,9 @@
     tools.addEventListener('pointermove', function (ev) {
       if (!drag) return;
       var left = drag.left + ev.clientX - drag.x, top = drag.top + ev.clientY - drag.y;
-      if (e.mode === 'pin') {   // keep the strip reachable
-        left = Math.min(Math.max(left, 40 - e.el.offsetWidth), D.documentElement.clientWidth - 40);
-        top = Math.min(Math.max(top, barHeight()), window.innerHeight - 30);
-      } else top = Math.max(top, 0);
-      e.el.style.left = left + 'px';
-      e.el.style.top = top + 'px';
+      var c = clampPos(e, left, top);
+      e.el.style.left = c[0] + 'px';
+      e.el.style.top = c[1] + 'px';
     });
     function end() { drag = null; D.body.classList.remove('ya-dragging'); }
     tools.addEventListener('pointerup', end);
@@ -653,7 +658,7 @@
   function setMode(e, mode) {
     var pop = e.el, r = pop.getBoundingClientRect();
     if (mode && !e.mode) {   // its size from now on is its own (the corner resizes it)
-      pop.style.width = r.width + 'px';
+      pop.style.width = Math.min(r.width, D.documentElement.clientWidth - 16) + 'px';
       pop.style.height = r.height + 'px';
     }
     e.mode = mode;
@@ -669,15 +674,32 @@
     if (!mode) scheduleHide();
   }
   // the preview last touched is on top (still under the bar, which is at 30)
-  function raise(e) { entries.forEach(function (x) { x.el.style.zIndex = x === e ? 29 : 28; }); }
+  // Ordinary (hover) previews sit under the kept ones, unless they were opened from a kept one.
+  function raise(e) {
+    entries.forEach(function (x) {
+      var fromKept = false;
+      for (var p = x.parent; p; p = p.parent) if (p.mode) fromKept = true;
+      x.el.style.zIndex = x === e ? 29 : (x.mode || fromKept) ? 28 : 27;
+    });
+  }
+  // a kept preview keeps its whole width and the strip inside the window
+  function clampPos(e, left, top) {
+    var vw = D.documentElement.clientWidth, vh = window.innerHeight;
+    var w = e.el.offsetWidth, sx = e.mode === 'pin' ? 0 : window.scrollX;
+    left = Math.max(sx, Math.min(left, sx + vw - w));
+    if (e.mode === 'pin') top = Math.min(Math.max(top, barHeight()), vh - 30);
+    else top = Math.max(top, window.scrollY + barHeight());
+    return [left, top];
+  }
   // pinned previews stay on the screen when the window shrinks
   function keepOnScreen() {
-    var vw = D.documentElement.clientWidth, vh = window.innerHeight;
     entries.forEach(function (e) {
-      if (e.mode !== 'pin') return;
-      var r = e.el.getBoundingClientRect();
-      e.el.style.left = Math.min(Math.max(r.left, 40 - r.width), vw - 40) + 'px';
-      e.el.style.top = Math.min(Math.max(r.top, barHeight()), vh - 30) + 'px';
+      if (!e.mode) return;
+      var vw = D.documentElement.clientWidth;
+      if (e.el.offsetWidth > vw - 16) e.el.style.width = Math.max(vw - 16, 0) + 'px';
+      var c = clampPos(e, parseFloat(e.el.style.left) || 0, parseFloat(e.el.style.top) || 0);
+      e.el.style.left = c[0] + 'px';
+      e.el.style.top = c[1] + 'px';
     });
   }
 
@@ -696,8 +718,9 @@
     }, PREVIEW_HIDE_DELAY);
   }
   function setupPreviews() {
-    if (!touch) {
+    {
       D.addEventListener('mouseover', function (e) {
+        if (touched && e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return;
         hoverNode = e.target;
         var a = e.target.closest && e.target.closest(LINK);
         clearTimeout(showTimer);
@@ -707,8 +730,16 @@
         } else if (entries.length) scheduleHide();
       });
       D.addEventListener('mouseleave', function () { hoverNode = null; scheduleHide(); });
-    } else {
+      // keyboard: focusing a reference shows its preview (Escape closes it)
+      D.addEventListener('focusin', function (e) {
+        hoverNode = e.target;
+        var a = e.target.closest && e.target.closest(LINK);
+        if (a && previewTarget(a) && !touched && a.matches(':focus-visible')) { clearTimeout(hideTimer); openPop(a); }
+        else if (entries.length) scheduleHide();
+      });
+      D.addEventListener('focusout', function (e) { if (!e.relatedTarget) { hoverNode = null; scheduleHide(); } });
       D.addEventListener('click', function (e) {
+        if (!touched) return;
         var a = e.target.closest(LINK);
         if (a && !a.classList.contains('ya-pop-go') && previewTarget(a)) {
           if (!entryFor(a, entryOf(a))) { e.preventDefault(); e.stopPropagation(); openPop(a); return; }
