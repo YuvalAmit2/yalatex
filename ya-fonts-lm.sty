@@ -1,0 +1,16 @@
+% ya-fonts-lm.sty -- Latin Modern fonts (papers, beamer and essays by default)
+%
+% Latin Modern is Computer Modern, LaTeX's standard look, with more accented
+% letters. Math is Computer Modern, with its bold version for \boldmath.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ya-fonts-lm}[2026/12/11 yalatex: Latin Modern fonts]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage{lmodern}
+\RequirePackage{amssymb,mathrsfs}
+
+% \bm: the bm package can run out of math font slots in beamer.
+% \boldsymbol does the same job.
+\providecommand\bm{\boldsymbol}
+
+\endinput

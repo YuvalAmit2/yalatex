@@ -5,7 +5,7 @@
 
 % Packages: Not sure what most of these do
 \RequirePackage{amsmath,amsthm,dsfont,faktor,tikz,float,subcaption,quiver,enumerate,mathtools,booktabs,lipsum,xparse,graphicx,epstopdf,comment,indentfirst,thm-restate,fancyvrb,forest,makecell,longtable,multirow,todonotes}
-\RequirePackage{ya-fonts-xcharter} % fonts and math symbols (see ya-fonts-xcharter.sty)
+\RequirePackage{ya-fonts-\ya@font} % fonts and math symbols (ya-fonts-palatino.sty or ya-fonts-lm.sty)
 
 % Fix for wrong cross-reference links on LaTeX 2024-11-01 and later
 % (TeX Live 2025+): clicking "Corollary 5.6" jumped to item 1.6.
@@ -26,12 +26,10 @@
 
 \RequirePackage[dvipsnames]{xcolor}
 \RequirePackage{microtype} % small font adjustments for better line breaks
-\ifPDFTeX\RequirePackage[utf8]{inputenc}\fi
 
 % --- Tate-Shafarevich group: Cyrillic Sha from the AMS wncyr fonts ----------
-% \sha in ya-macros.tex is typed as \text{Ш}. These lines make a typed Ш print
-% the wncyr glyph, so the same definition works in pdfLaTeX and in VS Code's
-% MathJax hover preview. The font is only loaded in formulas that use it.
+% A typed Ш (in text or math, e.g. \text{Ш}(E)) prints the wncyr glyph, so the same definition works in pdfLaTeX and in MathJax
+% (the editors' previews). The font is only loaded in formulas that use it.
 \DeclareFontEncoding{OT2}{}{}
 \DeclareFontFamily{OT2}{wncyr}{}
 \DeclareFontSubstitution{OT2}{wncyr}{m}{n}
@@ -43,12 +41,7 @@
   <8.5-9.5> wncyb9 <9.5-> wncyb10}{}
 \DeclareMathAlphabet{\ya@mathcyr}{OT2}{wncyr}{m}{n}
 \SetMathAlphabet{\ya@mathcyr}{bold}{OT2}{wncyr}{b}{n}
-\ifPDFTeX
-  \DeclareUnicodeCharacter{0428}{\ensuremath{\ya@mathcyr{X}}}% Ш
-\else
-  \RequirePackage{newunicodechar}
-  \newunicodechar{Ш}{\ensuremath{\ya@mathcyr{X}}}
-\fi
+\DeclareUnicodeCharacter{0428}{\ensuremath{\ya@mathcyr{X}}}% Ш
 \RequirePackage[normalem]{ulem} 
 \RequirePackage[most]{tcolorbox}
 \RequirePackage[boxsize=13pt,centertableaux]{ytableau}
@@ -101,56 +94,31 @@
 \lstset{style=mystyle}
 
 % --- Arrows (and other symbols) that grow with a label ----------------------
-% amsmath and mathtools build \xrightarrow, \xmapsto, \xhookrightarrow, ...
-% from pieces of the old TeX math fonts (\relbar, \mapstochar, \lhook). A
-% Unicode math font (LuaLaTeX) has no such pieces (\mapstochar is the digit 7
-% there, \lhook a comma), but it has something better: each arrow can be
-% stretched to any width, as OpenType math fonts allow. So with LuaLaTeX these
-% commands take the font's own arrow, stretched under/over the label. If a
-% font can't stretch a symbol (none can stretch \sim), it is scaled sideways.
-% \ya@xstretch{hex code point}{symbol}{below}{above}
-\newcommand\ya@xstretch[4]{\mathrel{\mathop{%
-  \setbox\z@\hbox{$\m@th\scriptstyle\mkern7mu#3\mkern7mu$}%
-  \setbox\tw@\hbox{$\m@th\scriptstyle\mkern7mu#4\mkern7mu$}%
+% mathtools has \xrightarrow, \xmapsto, \xhookrightarrow, ...; extpfeil adds
+% the two-headed ones. \xsim[below]{above} and \xsimeq are made here, like
+% \xrightarrow: the symbol is stretched sideways to fit the label.
+\RequirePackage{extpfeil}
+% extpfeil loads stmaryrd, whose font has no bold version: use the regular one
+% in bold formulas instead of warning about it.
+\SetSymbolFont{stmry}{bold}{U}{stmry}{m}{n}
+% stmaryrd's and mathrsfs's fonts are listed only at the standard sizes, so at
+% other sizes (10.5pt in beamer, 5.5pt, ...) LaTeX used a smaller one and
+% warned. They are outline fonts, so let them scale to any size.
+\DeclareFontFamily{U}{stmry}{}
+\DeclareFontShape{U}{stmry}{m}{n}{<-6> stmary5 <6-7> stmary6 <7-8> stmary7
+  <8-9> stmary8 <9-10> stmary9 <10-> stmary10}{}
+\DeclareFontFamily{U}{rsfs}{\skewchar\font127 }
+\DeclareFontShape{U}{rsfs}{m}{n}{<-6> rsfs5 <6-8.5> rsfs7 <8.5-> rsfs10}{}
+\newcommand\ya@xstretch[3]{\mathrel{\mathop{%
+  \setbox\z@\hbox{$\m@th\scriptstyle\mkern7mu#2\mkern7mu$}%
+  \setbox\tw@\hbox{$\m@th\scriptstyle\mkern7mu#3\mkern7mu$}%
   \ifdim\wd\tw@>\wd\z@ \setbox\z@\box\tw@ \fi
-  \setbox\tw@\hbox{$\m@th\displaystyle#2$}%
-  \ifdim\wd\tw@>\wd\z@ \box\tw@ \else \ya@stretchto{#1}{#2}{\wd\z@}\fi}\limits
-  \@ifnotempty{#4}{^{#4}}\@ifnotempty{#3}{_{#3}}}}
-\ifdefined\Uhextensible
-  \def\ya@stretchto#1#2#3{%
-    \setbox\tw@\hbox{$\m@th\Uhextensible width #3
-      \directlua{tex.sprint(tex.getmathcode(0x#1)[2])} "#1$}%
-    \ifdim\wd\tw@<#3 \ya@scaleto{#2}{#3}\else \box\tw@ \fi}
-\else
-  \def\ya@stretchto#1{\ya@scaleto}
-\fi
-\def\ya@scaleto#1#2{\resizebox{#2}{\height}{$\m@th\displaystyle#1$}}
-% \xsim[below]{above}, \xsimeq: like \xrightarrow
-\NewDocumentCommand\xsim{O{}m}{\ya@xstretch{223C}\sim{#1}{#2}}
-\NewDocumentCommand\xsimeq{O{}m}{\ya@xstretch{2243}\simeq{#1}{#2}}
-\newif\ifya@fontarrows
-\ifdefined\Uhextensible\ifdefined\setmathfont \ya@fontarrowstrue \fi\fi
-\ifya@fontarrows
-  % (Declare, not Renew: without extpfeil \xtwoheadrightarrow is new here.)
-  \def\ya@x#1#2#3{\DeclareDocumentCommand#1{O{}m}{\ya@xstretch{#2}#3{##1}{##2}}}
-  \AtBeginDocument{% (unicode-math defines the symbols at \begin{document})
-    \ya@x\xrightarrow{2192}\rightarrow
-    \ya@x\xleftarrow{2190}\leftarrow
-    \ya@x\xleftrightarrow{2194}\leftrightarrow
-    \ya@x\xRightarrow{21D2}\Rightarrow
-    \ya@x\xLeftarrow{21D0}\Leftarrow
-    \ya@x\xLeftrightarrow{21D4}\Leftrightarrow
-    \ya@x\xmapsto{21A6}\mapsto
-    \ya@x\xhookrightarrow{21AA}\hookrightarrow
-    \ya@x\xhookleftarrow{21A9}\hookleftarrow
-    \ya@x\xtwoheadrightarrow{21A0}\twoheadrightarrow
-    \ya@x\xtwoheadleftarrow{219E}\twoheadleftarrow}
-\else
-  % pdfLaTeX: mathtools' arrows are right; extpfeil adds the two-headed ones.
-  % Not with LuaLaTeX: extpfeil loads stmaryrd, whose font has no bold
-  % version and no 6.57pt size (five font warnings in every document).
-  \RequirePackage{extpfeil}
-\fi
+  \setbox\tw@\hbox{$\m@th\displaystyle#1$}%
+  \ifdim\wd\tw@>\wd\z@ \box\tw@
+  \else \resizebox{\wd\z@}{\height}{$\m@th\displaystyle#1$}\fi}\limits
+  \@ifnotempty{#3}{^{#3}}\@ifnotempty{#2}{_{#2}}}}
+\NewDocumentCommand\xsim{O{}m}{\ya@xstretch\sim{#1}{#2}}
+\NewDocumentCommand\xsimeq{O{}m}{\ya@xstretch\simeq{#1}{#2}}
 
 % eq: like align*, but a line gets a number exactly when it has a \label, and
 % the short display skips are used exactly when TeX would use them for \[ \]

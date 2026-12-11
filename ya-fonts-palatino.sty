@@ -1,0 +1,19 @@
+% ya-fonts-palatino.sty -- Palatino fonts (notes and homework by default)
+%
+% Text and math from newpx (Palatino clones, with a real bold math font, so
+% \boldmath and \term make formulas bold). \mathcal uses the Computer Modern
+% calligraphic letters, which also have a bold version.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ya-fonts-palatino}[2026/12/11 yalatex: Palatino fonts]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage{newpxtext}
+\RequirePackage{newpxmath} % includes the AMS symbols, so no amssymb
+\RequirePackage[cal=cm]{mathalpha}
+\RequirePackage{mathrsfs}
+
+% \bm: the bm package can run out of math font slots in beamer.
+% \boldsymbol does the same job.
+\providecommand\bm{\boldsymbol}
+
+\endinput

@@ -18,8 +18,9 @@ $out2_dir = '.';
 # build of notes that have no citations.
 $bibtex_use = 1;
 
+# Compile with pdfLaTeX (yalatex's engine).
+$pdf_mode = 1;
+
 # Always write SyncTeX data (build/<name>.synctex.gz), as the yalatex editor
 # does, so editor and terminal builds agree and a viewer finds a current file.
 $pdflatex = 'pdflatex -synctex=1 %O %S';
-$lualatex = 'lualatex -synctex=1 %O %S';
-$xelatex  = 'xelatex -synctex=1 %O %S';

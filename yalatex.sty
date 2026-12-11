@@ -9,6 +9,9 @@
 %
 % Add the option bib for a bibliography (biblatex), e.g. \usepackage[notes,bib]{yalatex}.
 %
+% Fonts: Palatino in notes and homework, Latin Modern in the other modes.
+% The option palatino or lm picks one for any mode, e.g. \usepackage[paper,palatino]{yalatex}.
+%
 % With no option, the mode follows the document class:
 %   beamer -> beamer,  amsart -> paper,  anything else -> notes.
 % (Homework and essay modes are only used when asked for.)
@@ -40,6 +43,10 @@
 % biblatex adds about half a second to a second to every compile.
 \newif\ifya@bib
 \DeclareOption{bib}{\ya@bibtrue}
+% palatino, lm: the font (default: by mode, see ya-base.sty)
+\def\ya@font{}
+\DeclareOption{palatino}{\def\ya@font{palatino}}
+\DeclareOption{lm}{\def\ya@font{lm}}
 \DeclareOption*{\PackageWarning{yalatex}{Unknown option `\CurrentOption' ignored}}
 \ProcessOptions\relax
 
@@ -47,6 +54,13 @@
 \ifx\ya@mode\@empty
   \@ifclassloaded{beamer}{\let\ya@mode\ya@beamer}{%
     \@ifclassloaded{amsart}{\let\ya@mode\ya@paper}{\let\ya@mode\ya@notes}}%
+\fi
+
+% No font given: Palatino for notes and homework, Latin Modern otherwise
+\ifx\ya@font\@empty
+  \def\ya@font{lm}%
+  \ifx\ya@mode\ya@notes \def\ya@font{palatino}\fi
+  \ifx\ya@mode\ya@homework \def\ya@font{palatino}\fi
 \fi
 
 %%% Load the pieces %%%
