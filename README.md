@@ -17,7 +17,7 @@ By \cref{defn:group}, $\Z$ is a group under addition.
 \end{document}
 ```
 
-yalatex gives you four modes (notes, homework, paper, beamer), theorem environments, over a hundred macros, and a `yalatex` terminal command that starts new documents. An optional VS Code setup makes editing feel like Overleaf, with some extras.
+yalatex gives you five modes (notes, homework, paper, beamer, essay), theorem environments, over a hundred macros, and a `yalatex` terminal command that starts new documents. It compiles with pdfLaTeX.
 
 If you would like to try out the template without going through the steps of downloading locally, [try it on Overleaf](#overleaf-and-other-editors).
 
@@ -27,13 +27,13 @@ If you would like to try out the template without going through the steps of dow
 - [Quick install](#quick-install)
 - [Manual install](#manual-install)
 - [Overleaf and other editors](#overleaf-and-other-editors) 
-- [VS Code setup (optional)](#vs-code-setup-optional)
 - [Compiling from the terminal](#compiling-from-the-terminal)
 - [Updating and uninstalling](#updating-and-uninstalling)
 
 ### [Usage](#usage)
 
 - [Modes](#modes)
+- [Fonts](#fonts)
 - [The yalatex command](#the-yalatex-command) 
 - [Theorem-like environments](#theorem-like-environments) 
 - [Labels and references](#labels-and-references)
@@ -77,10 +77,7 @@ Terminal:
   ✓ author for new documents: Your Name
 Updates:
   ✓ no local changes
-  ✓ last update: 2026-10-24 (42d4537)
-VS Code (optional):
-  - snippets not linked in the default profile (yalatex vscode-link-snippets)
-  - $ extension not installed (yalatex vscode-extension)
+  ✓ last update: 2026-12-11 (960e743)
 ```
 
 3. Put the yalatex folder in a place on your machine that won't be affected by things like iCould, Dropbox, OneDrive, etc. I have it in `~/LaTeX/yalatex`.
@@ -98,7 +95,7 @@ VS Code (optional):
    ```
 4. **Runs `yalatex check`** to confirm everything works.
 
-It doesn't change VS Code, `~/.latexmkrc`, or anything else. Options: `--yes` (accept every default), `--author "Name"`, `--uninstall`. -->
+It doesn't change `~/.latexmkrc` or anything else. Options: `--yes` (accept every default), `--author "Name"`, `--uninstall`. -->
 
 ## Manual install
 
@@ -117,134 +114,15 @@ echo 'export YALATEX_AUTHOR="Your Name"' >> ~/.zshrc
 Note the "Your Name" part of the last line. Setting that to your name will make newly opened files using yalatex commands automatically have your name.
 ## Overleaf and other editors
 
-I use VS Code + LaTeX Workshop, so that's the only local editor I've tested this on. In theory, nothing here depends on VS Code (except for some of the settings in the  `vscode` folder), so everything should work on other editors.
+To use the template on Overleaf, upload `yalatex.sty`, all `ya-*.sty` files, and `ya-macros.tex` to an Overleaf project, alongside a main `.tex` file. Overleaf compiles with pdfLaTeX by default, which is what yalatex wants.
 
-To use the template on Overleaf, upload `yalatex.sty`, all `ya-*.sty` files, and `ya-macros.tex` to an Overleaf project, alongside a main `.tex` file.
+Locally, any editor works, since nothing in the template depends on one. I write everything in my own editor (yalatex-editor), so a few files here are really for it:
 
-## VS Code setup (optional)
+- `editor/snippets.json` has the snippets it offers (type `THM`, `DEFN`, `PRF`, ... and press Tab).
+- `ya-macros.tex` is a `.tex` file instead of a `.sty` so that its math preview can read the macros.
+- `starters/` holds what new documents start with, both for `yalatex new...` and the editor's New menu.
 
-VS Code with the [LaTeX Workshop](https://marketplace.visualstudio.com/items?itemName=James-Yu.latex-workshop) extension is a fast local editor with a built-in PDF viewer and math preview. If you use a different editor, then this part is optional, and nothing you've done so far has touched VS Code.
-
-### Option A: import the yalatex profile
-
-```bash
-yalatex vscode-profile      # writes yalatex.code-profile in the current folder
-```
-
-Then in VS Code: ⌘⇧P → **Profiles: Open Profiles (UI)** → the arrow next to **New Profile** → **Import Profile...** → **Select File...** → choose the file. This creates a separate profile named "yalatex" with all the settings in [Option B](#option-b-pick-individual-settings), plus LaTeX Workshop and the [snippets](#snippets). **Your existing VS Code setup is not changed**, and you can switch profiles per window. To get later changes, run `yalatex update`, then `yalatex vscode-profile`, and import again.
-
-### Option B: pick individual settings
-
-Paste any of these into your settings (⌘⇧P → **Preferences: Open User Settings (JSON)**, inside the outer `{ }`). 
-
-<details>
-<summary><b>Recompile with ⌘↩, and auto-save</b> </summary>
-
-```jsonc
-"latex-workshop.latex.autoBuild.run": "never",
-"files.autoSave": "afterDelay",
-"files.autoSaveDelay": 1000,
-```
-And in your keybindings (⌘⇧P → **Preferences: Open Keyboard Shortcuts (JSON)**, inside the `[ ]`; use `ctrl+enter` on Linux):
-```jsonc
-{ "key": "cmd+enter", "command": "latex-workshop.build", "when": "editorLangId == latex" }
-```
-LaTeX Workshop saves all files before building, so ⌘↩ always compiles what you see. Use `"onSave"` instead of `"never"` to build on every save.
-</details>
-
-<details>
-<summary><b>Declutter files generated by compilation</b></summary>
-
-```jsonc
-"latex-workshop.latex.outDir": "%DIR%/build",
-"latex-workshop.latex.auxDir": "%DIR%/build",
-"files.exclude": { "**/build": true, "**/*.synctex.gz": true },
-```
-The `.aux`, `.log`, `.toc`, `.synctex.gz`, ... files go into a `build/` folder next to each document, hidden in the file tree. With yalatex's `latexmkrc` installed (see [Compiling from the terminal](#compiling-from-the-terminal)), a copy of the PDF goes next to the `.tex`, so the folder holds just the `.tex` and its `.pdf`. VS Code's viewer shows the PDF in `build/`.
-</details>
-
-<details>
-<summary><b>Math preview with custom macro support</b></summary>
-
-```jsonc
-"latex-workshop.hover.preview.newcommand.newcommandFile": "/Users/<you>/LaTeX/yalatex/ya-macros.tex",
-```
-Hovering over math (and LaTeX Workshop's math preview panel) then renders `\Z`, `\Hom`, `\paren{...}` and the rest. This has to be an absolute path (no `~`). The preview panel doesn't support `$$...$$`; use `\[...\]`.
-</details>
-
-<details>
-<summary><b><code>@[</code> + Enter for display math</b></summary>
-
-```jsonc
-"latex-workshop.intellisense.atSuggestion.user": { "@[": "\\[\n$0\n\\]" },
-```
-Typing `@[` and pressing Enter gives `\[`, an empty line with the cursor, and `\]`.
-</details>
-
-<details>
-<summary><b>Declutter problem reporting</b></summary>
-
-```jsonc
-"latex-workshop.message.error.show": false,
-"latex-workshop.message.warning.show": false,
-```
-</details>
-
-### Snippets
-
-`vscode/latex.json` has a bunch of snippets to make most things faster.Type the prefix and press Enter or Tab:
-
-| Prefix | Inserts |
-|---|---|
-| `THM` `PROP` `LEM` `COR` `CONJ` `DEFN` | theorem, proposition, lemma, corollary, conjecture, definition |
-| `EXAM` `RMK` `CLM` `QUE` `EXER` | example, remark, claim, question, exercise |
-| `NOTEB` `NOTET` | `notebox`, `notethm` |
-| `PRF` `SOL` | `proof`, `solution` |
-| `TIT` `TBF` | `\textit{}`, `\textbf{}` (around the selected text, if any) |
-| `PART` `MATR` | `\partder[]{}{}` (Tab moves through the arguments), `\matr{}` |
-
-These snippets come with the installation. To use them in your current profile instead, and keep them up to date:
-
-```bash
-yalatex vscode-link-snippets
-```
-
-This turns VS Code's LaTeX snippets file into a link to `vscode/latex.json` (an existing snippets file is first moved to a dated backup). Snippets you add with **⌘⇧P → Snippets: Configure Snippets → latex** are then saved in the yalatex folder, and new yalatex snippets arrive with `yalatex update`.
-
-### `$` that pairs like `{`
-
-```bash
-yalatex vscode-extension
-```
-
-installs a small extension (in `vscode/yalatex-vscode`; not part of the profile) that makes `$` behave like `{` in `.tex` files:
-
-| You type | You get |
-|---|---|
-| `$` | `$\|$` |
-| Backspace right after | both deleted |
-| `x` then `$` | `$x$\|` (steps over the closing `$`) |
-| `\$` | `\$` (a literal dollar sign) |
-| `$` with text selected | `$text$` |
-
-It needs LaTeX Workshop and the `code` command (⌘⇧P → **Shell Command: Install 'code' command in PATH**). Uninstall it from the Extensions panel.
-
-### Pasting screenshots (optional)
-
-The [Paste Image](https://marketplace.visualstudio.com/items?itemName=mushan.vscode-paste-image) extension saves a screenshot from the clipboard into the document's `graphics/` folder and inserts a figure. Settings:
-
-```jsonc
-"pasteImage.path": "${currentFileDir}/graphics",
-"pasteImage.defaultName": "Y-MM-DD-HH-mm-ss",
-"pasteImage.showFilePathConfirmInputBox": true,
-"pasteImage.filePathConfirmInputBoxMode": "onlyName",
-"pasteImage.insertPattern": "\\begin{figure}[h]\n\t\\centering\n\t\\includegraphics[width=0.4\\linewidth]{${imageFileNameWithoutExt}}\n\\end{figure}",
-```
-Its default shortcut, ⌥⌘V, is also LaTeX Workshop's "View PDF", so move it (keybindings):
-```jsonc
-{ "key": "ctrl+cmd+v", "command": "extension.pasteImage", "when": "editorTextFocus" },
-{ "key": "alt+cmd+v", "command": "-extension.pasteImage", "when": "editorTextFocus" }
-```
+If you use a different editor, you can ignore all of that.
 
 ## Compiling from the terminal
 
@@ -258,7 +136,7 @@ latexmk runs pdflatex (and biber) as many times as needed. yalatex's [`latexmkrc
 ln -s ~/LaTeX/yalatex/latexmkrc ~/.latexmkrc
 ```
 
-This file applies to every latexmk run on your computer (terminal and VS Code), which is why the installer doesn't create it. The yalatex editor passes the same options itself.
+This file applies to every latexmk run on your computer, which is why the installer doesn't create it. The yalatex editor passes the same options itself.
 
 ## Updating and uninstalling
 
@@ -267,7 +145,7 @@ yalatex update                         # git pull, then lists what's new
 ~/LaTeX/yalatex/install.sh --uninstall # removes the TeX link and the block in your startup file
 ```
 
-Uninstalling leaves the yalatex folder itself; delete it afterwards if you like. VS Code pieces are removed in VS Code (the uninstall output says where).
+Uninstalling leaves the yalatex folder itself, so delete it afterwards if you like.
 
 ---
 
@@ -285,7 +163,19 @@ Load yalatex right after `\documentclass`, with one mode:
 | `\usepackage[beamer]{yalatex}` | `beamer` | Madrid theme with serif fonts; beamer's own `theorem`, `definition`, ... |
 | `\usepackage[essay]{yalatex}` | `article` | homework layout for statements and essays: "Page X of Y" footer, no hyphenation, no widows or orphans, title lifted, 2em indents |
 
-With no option, the mode follows the class: `beamer` → beamer, `amsart` → paper, anything else → notes. All modes share the [macros](#macros), clickable references, fonts, TikZ, tikz-cd, ytableau, tcolorbox and listings. Add the option `bib` for a [bibliography](#bibliography).
+With no option, the mode follows the class: `beamer` → beamer, `amsart` → paper, anything else → notes. All modes share the [macros](#macros), clickable references, TikZ, tikz-cd, ytableau, tcolorbox and listings. Add the option `bib` for a [bibliography](#bibliography).
+
+## Fonts
+
+Notes and homework are set in Palatino (the newpx fonts), and papers, beamer and essays in Latin Modern (LaTeX's usual Computer Modern look). Both have a real bold math font, so `\boldmath` and bold theorem titles make formulas bold too. In both, `\mathcal` is the Computer Modern calligraphic alphabet.
+
+To use the other font in a document, add `palatino` or `lm` to the options:
+
+```latex
+\usepackage[paper,palatino]{yalatex}
+```
+
+The font setup is in `ya-fonts-palatino.sty` and `ya-fonts-lm.sty`. (Palatino's `\mathbb` has no lowercase letters, so `\mathbb{b}` prints nothing there.)
 
 ## The yalatex command
 
@@ -305,14 +195,13 @@ yalatex newbeamer jmm-talk 'My Talk'
 yalatex newessay sop 'Statement of Purpose'
 ```
 
-Each creates `./<name>/<name>.tex` from the matching starter in `starters/`, plus an empty `graphics/` folder, fills in the title (default: the name) and author (`YALATEX_AUTHOR`), and opens it in VS Code. Names may contain letters, digits, `-`, `_` and `.`. **Use single quotes** around titles that contain `$`; inside double quotes the shell mangles `$...`.
+Each creates `./<name>/<name>.tex` from the matching starter in `starters/`, plus an empty `graphics/` folder, fills in the title (default: the name) and author (`YALATEX_AUTHOR`), and opens it in the yalatex editor if you have it (on a Mac). Names may contain letters, digits, `-`, `_` and `.`. **Use single quotes** around titles that contain `$`; inside double quotes the shell mangles `$...`.
 
 | Command | |
 |---|---|
 | `yalatex help [command]` | list commands and details |
 | `yalatex check` | checks the TeX installation and more |
 | `yalatex update` | updates to the latest yalatex |
-| `yalatex vscode-profile`, `vscode-link-snippets`, `vscode-extension` | [VS Code setup](#vs-code-setup-optional) |
 
 To change what new documents start with, edit `starters/starter-<mode>.tex`.
 
@@ -406,7 +295,7 @@ For commutative diagrams use `tikzcd` (you can draw them at [q.uiver.app](https:
 \printbibliography
 ```
 
-This uses biblatex with biber and alphabetic labels like [Har77]. latexmk and LaTeX Workshop run biber automatically. Without `bib`, biblatex isn't loaded, which saves about half a second to a second per compile.
+This uses biblatex with biber and alphabetic labels like [Har77]. latexmk (and the yalatex editor) run biber automatically. Without `bib`, biblatex isn't loaded, which saves about half a second to a second per compile.
 
 ## Macros
 
@@ -468,9 +357,7 @@ All of them are in `ya-macros.tex`. The main ones:
 |---|---|
 | ``File `yalatex.sty' not found`` | LaTeX can't find the template: run `install.sh`, or check with `kpsewhich yalatex.sty`. |
 | `yalatex: command not found` | Open a new terminal. If that doesn't help, run `echo $SHELL`: the installer wrote to that shell's startup file, and a terminal running a different shell won't read it. |
-| `$$ ... $$` doesn't show in VS Code's math preview panel | LaTeX Workshop's panel doesn't support `$$`; use `\[ ... \]`, which is also better LaTeX. |
 | `\cref` prints "Section" instead of "Theorem" | The `\label` is outside the environment, or inside an unnumbered `*` one. |
-| Builds in VS Code are slow | Make sure `latex-workshop.latex.autoClean.run` is `"never"` (the default); cleaning after every build forces extra passes. |
 | Anything else | `yalatex check` shows what's missing. |
 
 ## Acknowledgements

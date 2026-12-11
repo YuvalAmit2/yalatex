@@ -1,10 +1,9 @@
 // cspell:disable
 {
-	// yalatex snippets for VS Code (LaTeX files).
+	// yalatex snippets, for the yalatex editor (yalatex-editor reads this file;
+	// the format is VS Code's snippet format, which it understands).
 	// Type the prefix and press Enter or Tab. Prefixes are all caps so they
 	// don't pop up while you write ordinary words.
-	// `yalatex vscode-link-snippets` makes VS Code use this file directly, so
-	// snippets added with "Snippets: Configure Snippets" -> latex are saved here.
 	//
 	// $1, $2 are tab stops (Tab moves to the next), $0 is where the cursor
 	// ends up, ${1:$TM_SELECTED_TEXT} wraps the selected text.

@@ -36,9 +36,6 @@ usage_line() {
       echo "yalatex $1 <name> [\"Title\"]" ;;
     check)                echo "yalatex check" ;;
     update)               echo "yalatex update" ;;
-    vscode-link-snippets) echo "yalatex vscode-link-snippets [snippets folder]" ;;
-    vscode-extension)     echo "yalatex vscode-extension" ;;
-    vscode-profile)       echo "yalatex vscode-profile" ;;
     help)                 echo "yalatex help [command]" ;;
     *) return 1 ;;
   esac
@@ -52,7 +49,8 @@ help_text() {
 Usage: $(usage_line "$1")
 
 Creates ./<name>/<name>.tex from starters/starter-$kind.tex, plus an empty
-./<name>/graphics/ folder, and opens the file in VS Code.
+./<name>/graphics/ folder, and opens the file in the yalatex editor (on a Mac,
+if it's installed).
 
   <name>    letters, digits, - _ . only (no spaces)
   "Title"   goes into \\title{...}; defaults to <name>. Use single quotes
@@ -71,8 +69,8 @@ Usage: yalatex check
 
 Checks that everything yalatex needs is set up: that LaTeX finds yalatex.sty
 (and that it's this copy), that the yalatex command is on your PATH, that
-pdflatex, latexmk and biber are installed, which author name new documents
-will get, and the state of the optional VS Code pieces.
+pdflatex, latexmk and biber are installed, and which author name new
+documents will get.
 EOF
       ;;
     update)
@@ -83,59 +81,6 @@ Downloads the latest yalatex from GitHub (git pull --ff-only in
 $yalatex_dir).
 If you have local changes that conflict, git stops and tells you; nothing
 is overwritten.
-EOF
-      ;;
-    vscode-link-snippets)
-      cat <<EOF
-Usage: yalatex vscode-link-snippets [snippets folder]
-
-Makes VS Code's LaTeX snippets file a link to vscode/latex.json in yalatex.
-Snippets you add with "Snippets: Configure Snippets" -> latex then land in
-the yalatex folder (commit them like any other change), and snippets added
-to yalatex arrive with \`yalatex update\`.
-
-If you already have a LaTeX snippets file, it is moved to
-latex.json.backup-<date> next to it first.
-
-The snippets folder defaults to VS Code's default profile:
-  macOS: ~/Library/Application Support/Code/User/snippets
-  Linux: ~/.config/Code/User/snippets
-To link a different profile, pass its snippets folder, e.g.
-  ~/Library/Application Support/Code/User/profiles/<id>/snippets
-EOF
-      ;;
-    vscode-profile)
-      cat <<EOF
-Usage: yalatex vscode-profile
-
-Writes yalatex.code-profile into the current folder. Nothing in VS Code
-changes until you import it. In VS Code: Cmd+Shift+P -> "Profiles: Open
-Profiles (UI)" -> the arrow next to "New Profile" -> Import Profile... ->
-Select File... -> choose the file. That creates a separate profile named
-"yalatex"; your current profile is left as it is, and you can switch
-between them per window.
-
-The profile contains:
-  - LaTeX Workshop (installed into the profile)
-  - the settings in vscode/profile/settings.jsonc, with the hover-preview
-    macros path pointing at this yalatex folder
-  - Cmd+Enter (Ctrl+Enter on Linux) to build
-  - the snippets in vscode/latex.json
-It does not contain the \$ extension; install that with yalatex vscode-extension.
-The profile is a copy: rerun this command and import again to pick up
-later changes.
-EOF
-      ;;
-    vscode-extension)
-      cat <<EOF
-Usage: yalatex vscode-extension
-
-Installs the small yalatex VS Code extension (vscode/yalatex-vscode). It makes
-\$ in .tex files behave like {: typing \$ gives \$|\$, Backspace right after
-deletes both, typing the closing \$ steps over it, and \\\$ is left alone.
-It needs the LaTeX Workshop extension. Run this again after \`yalatex update\`
-if the extension changed (yalatex check tells you).
-Uninstall it from VS Code's Extensions panel (search "yalatex").
 EOF
       ;;
     *)
@@ -153,11 +98,6 @@ New documents (in the current folder):
 Maintenance:
   yalatex check                        check that everything is set up
   yalatex update                       download the latest yalatex
-
-VS Code (optional):
-  yalatex vscode-link-snippets         use yalatex's LaTeX snippets in VS Code
-  yalatex vscode-extension             install the \$-pairing extension
-  yalatex vscode-profile               write a VS Code profile to import
 
   yalatex help <command>               details on one command
 EOF
@@ -210,130 +150,10 @@ new_document() {
   [[ -n "${YALATEX_AUTHOR:-}" ]] ||
     echo "(Author left as \"Author\": set YALATEX_AUTHOR to fill it in. See: yalatex help $cmd)"
 
-  # Open the file in VS Code. On a Mac, `open -b` hands the file to the VS Code
-  # that's already running; the `code` command would briefly start a second
-  # copy, which leaves an extra VS Code icon in the Dock. `code` is the
-  # fallback (e.g. on Linux).
-  if [[ "$(uname)" == Darwin ]] && open -b com.microsoft.VSCode "$file" 2>/dev/null; then
-    :
-  elif command -v code >/dev/null 2>&1; then
-    code "$file"
-  fi
-}
-
-# --- VS Code helpers ------------------------------------------------------------------
-vscode_user_dir() {
+  # Open it in the yalatex editor, if it's installed (macOS).
   if [[ "$(uname)" == Darwin ]]; then
-    echo "$HOME/Library/Application Support/Code/User"
-  else
-    echo "${XDG_CONFIG_HOME:-$HOME/.config}/Code/User"
+    open -a yalatex "$file" 2>/dev/null || true
   fi
-}
-
-vscode_cli() {
-  if command -v code >/dev/null 2>&1; then
-    command -v code
-  elif [[ -x "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" ]]; then
-    echo "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
-  else
-    return 1
-  fi
-}
-
-ext_dir="$yalatex_dir/vscode/yalatex-vscode"
-ext_version() { sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$ext_dir/package.json" | head -1; }
-
-link_snippets() {
-  [[ $# -le 1 ]] || die "usage: $(usage_line vscode-link-snippets)"
-  local source="$yalatex_dir/vscode/latex.json"
-  [[ -f "$source" ]] || die "missing $source"
-  local folder=${1:-"$(vscode_user_dir)/snippets"}
-  local target="$folder/latex.json"
-
-  if [[ -L "$target" && "$(readlink "$target")" == "$source" ]]; then
-    echo "Already linked: $target -> $source"
-    return
-  fi
-  [[ -d "$(dirname "$folder")" ]] ||
-    die "can't find VS Code's settings folder $(dirname "$folder"). Is VS Code installed? Pass the snippets folder explicitly: $(usage_line vscode-link-snippets)"
-  mkdir -p "$folder"
-  if [[ -e "$target" || -L "$target" ]]; then
-    local backup="$target.backup-$(date +%Y%m%d-%H%M%S)"
-    mv "$target" "$backup"
-    echo "Moved your existing snippets file to $backup"
-  fi
-  ln -s "$source" "$target"
-  echo "Linked $target -> $source"
-  echo "VS Code picks this up right away. New snippets you add there are saved in yalatex; commit them with git."
-}
-
-install_extension() {
-  [[ $# -eq 0 ]] || die "usage: $(usage_line vscode-extension)"
-  local cli; cli=$(vscode_cli) ||
-    die "can't find VS Code's 'code' command. In VS Code: Cmd+Shift+P -> \"Shell Command: Install 'code' command in PATH\", then try again."
-  command -v zip >/dev/null 2>&1 || die "the 'zip' command is needed to package the extension"
-  [[ -f "$ext_dir/package.json" ]] || die "missing $ext_dir"
-
-  # A .vsix is a zip of the extension folder plus two manifest files.
-  local tmp; tmp=$(mktemp -d)
-  mkdir -p "$tmp/pkg/extension"
-  cp "$ext_dir/package.json" "$ext_dir/extension.js" "$ext_dir/README.md" "$tmp/pkg/extension/"
-  cp "$ext_dir/vsix/[Content_Types].xml" "$tmp/pkg/"
-  sed "s/@VERSION@/$(ext_version)/" "$ext_dir/vsix/extension.vsixmanifest" > "$tmp/pkg/extension.vsixmanifest"
-  local vsix="$tmp/yalatex-vscode-$(ext_version).vsix"
-  (cd "$tmp/pkg" && zip -qrX "$vsix" "[Content_Types].xml" extension.vsixmanifest extension)
-  "$cli" --install-extension "$vsix" --force
-  rm -rf "$tmp"
-  echo "Reload VS Code windows to use it (Cmd+Shift+P -> \"Developer: Reload Window\")."
-}
-
-# Print stdin as one JSON string (quoted and escaped).
-json_string() {
-  # Character by character, because backslashes in gsub() replacements differ
-  # between the awk on macOS and the ones on Linux.
-  awk 'BEGIN { bs = "\\"; q = "\""; printf "%s", q }
-       { if (NR > 1) printf "%s", bs "n"
-         n = length($0)
-         for (i = 1; i <= n; i++) {
-           c = substr($0, i, 1)
-           if (c == bs)        printf "%s", bs bs
-           else if (c == q)    printf "%s", bs q
-           else if (c == "\t") printf "%s", bs "t"
-           else if (c == "\r") printf "%s", bs "r"
-           else                printf "%s", c
-         } }
-       END { printf "%s", q }'
-}
-
-write_profile() {
-  [[ $# -eq 0 ]] || die "usage: $(usage_line vscode-profile)"
-  local dir="$yalatex_dir/vscode/profile" out="yalatex.code-profile"
-  local platform=2 mod=ctrl          # VS Code's platform numbers: 1 = Mac, 2 = Linux
-  [[ "$(uname)" == Darwin ]] && platform=1 mod=cmd
-  [[ ! -e "$out" ]] || die "$out already exists here; delete or rename it first"
-
-  local settings keybindings snippets
-  settings=$(YA_MACROS="$yalatex_dir/ya-macros.tex" awk '{ i = index($0, "@YALATEX_MACROS@")
-      if (i) $0 = substr($0, 1, i - 1) ENVIRON["YA_MACROS"] substr($0, i + 16); print }' "$dir/settings.jsonc")
-  keybindings=$(sed "s/@MOD@/$mod/" "$dir/keybindings.json")
-  snippets=$(cat "$yalatex_dir/vscode/latex.json")
-
-  {
-    printf '{\n  "name": "yalatex",\n'
-    printf '  "settings": %s,\n' "$(printf '{"settings":%s}' "$(json_string <<<"$settings")" | json_string)"
-    printf '  "keybindings": %s,\n' "$(printf '{"platform":%s,"keybindings":%s}' "$platform" "$(json_string <<<"$keybindings")" | json_string)"
-    printf '  "snippets": %s,\n' "$(printf '{"snippets":{"latex.json":%s}}' "$(json_string <<<"$snippets")" | json_string)"
-    printf '  "extensions": %s\n}\n' "$(printf '[{"identifier":{"id":"james-yu.latex-workshop"},"displayName":"LaTeX Workshop"}]' | json_string)"
-  } > "$out"
-  echo "Wrote $out"
-  echo "To use it: in VS Code, Cmd+Shift+P -> \"Profiles: Open Profiles (UI)\" -> arrow next to \"New Profile\""
-  echo "  -> Import Profile... -> Select File... -> choose $out"
-  echo "It becomes a separate profile named \"yalatex\"; your current setup is not changed. See: yalatex help vscode-profile"
-}
-
-installed_extension_version() {
-  local cli; cli=$(vscode_cli) || return 1
-  "$cli" --list-extensions --show-versions 2>/dev/null | sed -n 's/^yalatex\.yalatex-vscode@//p'
 }
 
 # --- check -----------------------------------------------------------------------
@@ -380,22 +200,6 @@ check() {
     warn "not a git checkout, so \`yalatex update\` won't work"
   fi
 
-  echo "VS Code (optional):"
-  local snip="$(vscode_user_dir)/snippets/latex.json"
-  if [[ -L "$snip" && "$(readlink "$snip")" == "$yalatex_dir/vscode/latex.json" ]]; then
-    ok "snippets linked (default profile)"
-  else
-    echo "  - snippets not linked in the default profile (yalatex vscode-link-snippets)"
-  fi
-  local have; have=$(installed_extension_version || true)
-  if [[ -z "$have" ]]; then
-    echo "  - \$ extension not installed (yalatex vscode-extension)"
-  elif [[ "$have" == "$(ext_version)" ]]; then
-    ok "\$ extension installed ($have)"
-  else
-    warn "\$ extension $have installed, $(ext_version) available: run yalatex vscode-extension"
-  fi
-
   return $problems
 }
 
@@ -405,7 +209,6 @@ update() {
   git -C "$yalatex_dir" rev-parse --git-dir >/dev/null 2>&1 ||
     die "$yalatex_dir is not a git checkout, so it can't be updated with git"
   local before; before=$(git -C "$yalatex_dir" rev-parse HEAD)
-  local ext_before; ext_before=$(ext_version)
   git -C "$yalatex_dir" pull --ff-only
   if [[ "$(git -C "$yalatex_dir" rev-parse HEAD)" == "$before" ]]; then
     echo "yalatex is up to date."
@@ -414,10 +217,6 @@ update() {
   echo
   echo "New in yalatex:"
   git -C "$yalatex_dir" log --format='  %s' "$before..HEAD"
-  if [[ "$(ext_version)" != "$ext_before" ]] && [[ -n "$(installed_extension_version || true)" ]]; then
-    echo
-    echo "The VS Code extension changed: run \`yalatex vscode-extension\` to install the new version."
-  fi
 }
 
 # --- Dispatch -----------------------------------------------------------------------
@@ -432,9 +231,6 @@ case $cmd in
   newessay)  new_document newessay essay "$@" ;;
   check)     check ;;
   update)    update "$@" ;;
-  vscode-link-snippets) link_snippets "$@" ;;
-  vscode-extension)     install_extension "$@" ;;
-  vscode-profile)       write_profile "$@" ;;
   help|-h|--help)
     if [[ $# -ge 1 ]]; then
       usage_line "$1" >/dev/null || die "unknown command '$1'; see: yalatex help"

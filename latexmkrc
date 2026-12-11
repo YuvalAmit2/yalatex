@@ -1,8 +1,8 @@
 # latexmk settings for yalatex documents. Install it as ~/.latexmkrc (the
 # leading dot makes it hidden), e.g.
 #   ln -s ~/LaTeX/yalatex/latexmkrc ~/.latexmkrc
-# latexmk reads it on every run: in the terminal, in VS Code (LaTeX Workshop)
-# and in the yalatex editor (which passes the same options itself).
+# latexmk reads it on every run in the terminal; the yalatex editor passes the
+# same options itself.
 
 # Everything LaTeX writes (.aux, .log, .toc, .synctex.gz, ..., and the PDF)
 # goes into a build/ folder next to the document; then the PDF alone is copied

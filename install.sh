@@ -14,7 +14,7 @@
 #      documents (YALATEX_AUTHOR), in a marked block in your shell's startup
 #      file (~/.zshrc, ~/.bash_profile or ~/.bashrc).
 #   4. Runs `yalatex check`.
-# It does not touch VS Code, ~/.latexmkrc, or anything outside the files above.
+# It does not touch ~/.latexmkrc or anything outside the files above.
 
 set -eu
 
@@ -125,11 +125,6 @@ if [ "$mode" = uninstall ]; then
   done
   echo
   echo "Done. Open a new terminal for the PATH change to take effect."
-  echo "VS Code pieces, if you set them up, are separate:"
-  echo "  - the \$ extension: uninstall it from VS Code's Extensions panel (search \"yalatex\")"
-  echo "  - linked snippets: delete the latex.json link in VS Code's snippets folder"
-  echo "    (a backup of your earlier snippets, if any, is next to it)"
-  echo "  - the yalatex profile: VS Code -> Settings -> Profiles -> delete \"yalatex\""
   exit 0
 fi
 
@@ -231,5 +226,3 @@ step "4. Check"
 
 echo
 echo "${bold}Done.${reset} Open a new terminal, then try:  yalatex help"
-echo "Optional VS Code setup (nothing was changed in VS Code): see the README, or"
-echo "  yalatex help vscode-profile"
