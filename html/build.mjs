@@ -4,7 +4,7 @@
 //   node build.mjs <course folder> [--out DIR] [--home URL] [--skip-tex]
 //
 // 1. Copies the course to <cache>/work/<course>/ and runs tex4ht on it
-//    (make4ht with LuaLaTeX and ya.cfg). tex4ht runs the real template, so
+//    (make4ht with pdfLaTeX (DVI mode) and ya.cfg). tex4ht runs the real template, so
 //    every package and macro works as in the PDF; diagrams (tikz-cd, TikZ,
 //    ytableau) become SVG files drawn by TeX itself; formulas stay TeX source.
 // 2. Rebuilds tex4ht's flat HTML into a clean page: <section>s, notes
@@ -78,7 +78,7 @@ function runTex() {
   console.log(`tex4ht: ${course}/${main} ...`);
   const log = path.join(work, 'make4ht.log');
   try {
-    execFileSync('make4ht', ['-l', '-c', path.join(HERE, 'ya.cfg'), '-d', 'html', main, 'mathjax'],
+    execFileSync('make4ht', ['-c', path.join(HERE, 'ya.cfg'), '-d', 'html', main, 'mathjax'],
       {cwd: work, stdio: ['ignore', fs.openSync(log, 'w'), fs.openSync(log, 'a')]});
   } catch (e) { /* make4ht exits 1 on any TeX error; read them from the log */ }
   const errors = new Set(fs.readFileSync(log, 'utf8').split('\n')
@@ -159,7 +159,7 @@ function footnotes(doc, htmlDir) {
     if (!file) continue;
     if (!pages.has(file)) {
       const f = path.join(htmlDir, file);
-      pages.set(file, fs.existsSync(f) ? new JSDOM(fs.readFileSync(f, 'utf8')).window.document : null);
+      pages.set(file, fs.existsSync(f) ? new JSDOM(readHtml(f)).window.document : null);
     }
     const text = pages.get(file)?.getElementById(id)?.closest('aside');
     if (!text) { problem(`footnote text not found: ${a.getAttribute('href')}`); continue; }
@@ -551,6 +551,7 @@ async function startMathJax() {
       macros: {bm: ['\\boldsymbol{#1}', 1]},   // the template's \bm
       formatError: (jax, err) => jax.formatError(err),
     },
+    output: {font: 'mathjax-pagella'},   // Palatino-like math, to match the text (TeX Gyre Pagella)
     chtml: {fontURL: 'fonts/mathjax', adaptiveCSS: true},
   });
   // TeX breaks a formula in a paragraph after a relation or binary operator;
@@ -957,11 +958,11 @@ function writeOut(doc, title, css, pics, termForms) {
     fs.copyFileSync(file, path.join(out, src));
   }
   // MathJax's fonts: only the files its stylesheet uses
-  const fontDir = path.join(CACHE, 'node_modules/@mathjax/mathjax-newcm-font/chtml/woff2');
+  const fontDir = path.join(CACHE, 'node_modules/@mathjax/mathjax-pagella-font/chtml/woff2');
   for (const f of new Set([...css.matchAll(/fonts\/mathjax\/([\w.-]+\.woff2)/g)].map(m => m[1]))) {
     fs.copyFileSync(path.join(fontDir, f), path.join(out, 'fonts', 'mathjax', f));
   }
-  // Text font: New Computer Modern from TeX Live, cut down (fontTools) to the
+  // Text font: TeX Gyre Pagella (Palatino, as in the PDF) from TeX Live, cut down (fontTools) to the
   // characters the page uses and converted to woff2. (Browsers reject the
   // .otf files as they are: their font check fails on the CFF data.)
   const chars = new Set(doc.body.textContent);
@@ -970,8 +971,8 @@ function writeOut(doc, title, css, pics, termForms) {
   const textFile = path.join(work, 'font-chars.txt');
   fs.writeFileSync(textFile, [...chars].join(''));
   const subset = path.join(CACHE, '.venv', 'bin', 'pyftsubset');
-  for (const [src, dest] of [['NewCM10-Regular.otf', 'newcm-regular'], ['NewCM10-Italic.otf', 'newcm-italic'],
-    ['NewCM10-Bold.otf', 'newcm-bold'], ['NewCM10-BoldItalic.otf', 'newcm-bolditalic']]) {
+  for (const [src, dest] of [['texgyrepagella-regular.otf', 'text-regular'], ['texgyrepagella-italic.otf', 'text-italic'],
+    ['texgyrepagella-bold.otf', 'text-bold'], ['texgyrepagella-bolditalic.otf', 'text-bolditalic']]) {
     const file = execFileSync('kpsewhich', [src], {encoding: 'utf8'}).trim();
     execFileSync(subset, [file, `--text-file=${textFile}`, '--flavor=woff2', '--layout-features=*',
       `--output-file=${path.join(out, 'fonts', dest + '.woff2')}`]);
@@ -1009,11 +1010,17 @@ function writeOut(doc, title, css, pics, termForms) {
   fs.writeFileSync(path.join(out, 'index.html'), '<!DOCTYPE html>\n' + doc.documentElement.outerHTML);
 }
 
+// tex4ht's HTML. Palatino's T1 font (newpx) has an "ij" ligature, which tex4ht
+// writes as the single letter ĳ (U+0133): "bĳective". Split it again.
+function readHtml(file) {
+  return fs.readFileSync(file, 'utf8').replace(/\u0133/g, 'ij').replace(/\u0132/g, 'IJ');
+}
+
 // ------------------------------------------------------------ main
 if (!skipTex) runTex();
 const htmlDir = path.join(work, 'html');
 const htmlFile = path.join(htmlDir, `${path.basename(findMain(), '.tex')}.html`);
-const dom = new JSDOM(fs.readFileSync(htmlFile, 'utf8'));
+const dom = new JSDOM(readHtml(htmlFile));
 const doc = dom.window.document;
 
 footnotes(doc, htmlDir);

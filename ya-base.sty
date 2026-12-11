@@ -26,6 +26,10 @@
 
 \RequirePackage[dvipsnames]{xcolor}
 \RequirePackage{microtype} % small font adjustments for better line breaks
+% Palatino's T1 font joins i and j into one letter, ĳ, so "bijective" copied
+% or searched in the PDF is "bĳective". Turn off just that ligature (fi, ff,
+% ... stay).
+\DisableLigatures[i,I]{encoding=T1}
 
 % --- Tate-Shafarevich group: Cyrillic Sha from the AMS wncyr fonts ----------
 % A typed Ш (in text or math, e.g. \text{Ш}(E)) prints the wncyr glyph, so the same definition works in pdfLaTeX and in MathJax

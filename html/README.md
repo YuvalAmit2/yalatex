@@ -3,7 +3,7 @@
 Builds the interactive HTML version of one course of notes. Optional: nothing
 in the template loads these files, and the PDF doesn't need them. tex4ht runs
 the **real** template, TeX itself draws diagrams, and MathJax 4 lays out
-formulas with TeX's rules in New Computer Modern.
+formulas with TeX's rules in MathJax's Pagella font (Palatino, as in the PDF).
 
 ```bash
 ~/latex/yalatex/html/setup.sh        # once: libraries into ~/.cache/yalatex-html
@@ -16,7 +16,7 @@ Options: `--out DIR` (where the page goes), `--home URL` (the bar's "All
 notes" button, default `../`). The bar's PDF button links to `../<the course's
 PDF>`, i.e. the page is meant to sit in `<course>/html/` next to the PDF.
 
-Needs TeX Live (`make4ht`, LuaLaTeX), Node 24 and Python 3. Everything
+Needs TeX Live (`make4ht`, pdfLaTeX), Node 24 and Python 3. Everything
 installed or generated (node_modules, a fontTools venv, tex4ht's work files,
 built pages) lives in the cache folder, `$YA_HTML_CACHE` or
 `~/.cache/yalatex-html`, never here: this folder is inside the template, which
@@ -86,7 +86,9 @@ draws it in red) is listed as a problem.
 - `ya-base`'s align patch fails under tex4ht. Expected and left alone (the
   build lists it as such): yalatex gets no HTML-only code, MathJax lays out
   `align`, and `numberEquations` does the patch's numbering.
-- Fonts (decided): the page uses New Computer Modern, the PDF XCharter;
-  diagrams come out in Latin Modern (tex4ht's DVI pass).
+- Fonts: Palatino, as in the PDF. The text is TeX Gyre Pagella, math is
+  MathJax's Pagella font, and diagrams are drawn by TeX in the PDF's fonts.
+- tex4ht runs pdfLaTeX (DVI mode), like the PDF. Palatino's T1 font has an
+  "ij" ligature, which tex4ht writes as ĳ; the build splits it again.
 - Formulas that contain a tableau or diagram are pictures, so find can't see
   inside them.
