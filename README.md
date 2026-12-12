@@ -19,6 +19,8 @@ By \cref{defn:group}, $\Z$ is a group under addition.
 
 yalatex gives you five modes (notes, homework, paper, beamer, essay), theorem environments, over a hundred macros, and a `yalatex` terminal command that starts new documents. It compiles with pdfLaTeX.
 
+![Notes mode: theorem boxes, references and a tikz-cd diagram](docs/images/notes.png)
+
 To try it without installing anything, [use it on Overleaf](#overleaf-and-other-editors).
 
 ## Contents
