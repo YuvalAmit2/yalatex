@@ -1,6 +1,7 @@
 {
   "name": "yalatex-html",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "HTML version of the notes: tex4ht + MathJax 4 (prototype)",
   "scripts": {

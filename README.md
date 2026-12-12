@@ -363,3 +363,7 @@ All of them are in `ya-macros.tex`. The main ones:
 ## Acknowledgements
 
 A huge thank you to [Gilles Castel](https://castel.dev) and [Jason Chen](https://github.com/chezbgone). Gilles's famous write-ups on taking lecture notes in LaTeX with Vim, and Jason's own setup, inspired this one. Much of what is here started as an attempt to get something as fast and pleasant as theirs.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
