@@ -4,6 +4,9 @@
 \ProvidesPackage{ya-base}[2026/09/29 yalatex: packages and settings shared by every mode]
 
 % Packages: Not sure what most of these do
+% todonotes wants margin notes at least 2cm wide (12pt article sets 44pt,
+% beamer 4pt), and warns otherwise. 2cm fits in every mode's right margin.
+\setlength{\marginparwidth}{2cm}
 \RequirePackage{amsmath,amsthm,dsfont,faktor,tikz,float,subcaption,quiver,enumerate,mathtools,booktabs,lipsum,xparse,graphicx,epstopdf,comment,indentfirst,thm-restate,fancyvrb,forest,makecell,longtable,multirow,todonotes}
 \RequirePackage{ya-fonts-\ya@font} % fonts and math symbols (ya-fonts-palatino.sty or ya-fonts-lm.sty)
 
@@ -158,5 +161,11 @@
     {\def\label{\ya@lblflag\cref@gobble@optarg}}{}
     {\patchcmd\measure@{\let\label\@gobble}{\def\label{\ya@lblflag\@gobble}}
       {}{\PackageError{ya-base}{align patch failed}{}}}}
+
+%%% Footnote spacing %%%
+% LaTeX spaces consecutive footnotes by \footnotesep (a fixed 0.7 of the
+% unstretched size), so with \baselinestretch the gap between two footnotes
+% came out smaller than the line gap inside one. Match it to the stretched strut.
+\AtBeginDocument{{\footnotesize\global\footnotesep=\ht\strutbox}}
 
 \endinput

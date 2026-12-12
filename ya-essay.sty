@@ -21,8 +21,8 @@
    top=16mm,
    headheight=15mm,
    bottom=20mm,
-   left=26mm,
-   right=26mm]{geometry}
+   left=1in,
+   right=1in]{geometry}
 % Essay-only: page number closer to the footnotes (default 30pt), and a bit
 % more room between the text and the footnotes (default about 11pt).
 \setlength{\footskip}{20pt}
@@ -30,7 +30,7 @@
 
 % Font and Spacing
 % Font: see ya-fonts-palatino.sty / ya-fonts-lm.sty (chosen in yalatex.sty)
-\renewcommand{\baselinestretch}{1.24} % Line spacing
+\renewcommand{\baselinestretch}{1.15} % Line spacing
 \addtolength{\jot}{2pt} % Spacing in math
 \RequirePackage[skip=3pt plus2pt minus1pt]{parskip} % Paragraph spacing
 \setlength{\parindent}{2em} % after parskip, which sets it to 0
@@ -40,12 +40,13 @@
   \setlength{\belowdisplayskip}{8pt plus 2pt minus 2pt}
   \setlength{\abovedisplayshortskip}{1pt plus 2pt minus 1pt}
   \setlength{\belowdisplayshortskip}{6pt plus 2pt minus 2pt}}
+\frenchspacing % Reduces spacing after periods
 
 %%% Line and page breaking %%%
-% Never break a word with a hyphen. Emergency stretch lets TeX loosen a
-% paragraph's spacing slightly when no break fits, instead of overfull lines.
-\hyphenpenalty=10000
-\emergencystretch=2em
+% Hyphenate only when the alternative is a much looser line. Emergency stretch
+% lets TeX loosen a paragraph's spacing slightly when no break fits.
+\hyphenpenalty=1000
+\emergencystretch=0.5em
 % No single lines stranded at the top or bottom of a page.
 \clubpenalty=10000
 \widowpenalty=10000
@@ -73,12 +74,12 @@
 % Same as homework, lifted up: \droptitle raises the title, and the smaller gap
 % after the date pulls the first paragraph up (as \vspace{-2em} did in the essays).
 \RequirePackage{titling}
-\setlength{\droptitle}{-4em}
-\pretitle{\centering \LARGE}
-\posttitle{\centering \par\vspace{0.3em}}
-\preauthor{\centering \large}
+\setlength{\droptitle}{-3em}
+\pretitle{\centering \Large}
+\posttitle{\centering \par\vspace{0.1em}}
+\preauthor{\centering}
 \postauthor{\centering \par\vspace{0.5em}}
-\predate{\centering \large}
+\predate{\centering}
 \postdate{\centering\par\vspace{1em}}
 \renewcommand{\maketitlehookd}{\vspace{-1cm}}
 
