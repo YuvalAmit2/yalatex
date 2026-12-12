@@ -351,6 +351,10 @@ All of them are in `ya-macros.tex`. The main ones:
 | `\mod{n}`, `\pmod{n}` | `a \mod{n}`, `a \pmod{n}` with wider spacing | similar |
 | `\th` (also `\st`, `\nd`) | superscript: `n\th` gives nᵗʰ | þ |
 
+## Interactive HTML notes
+
+`html/` turns a course of yalatex notes into a web page: hover previews of references, equations and defined words, folding, TeX-aware find, and the same Palatino as the PDF. It's built for yalatex's notes mode, so other templates won't get the interactive parts. See [html/README.md](html/README.md).
+
 ## Troubleshooting
 
 | Problem | Fix |
