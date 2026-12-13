@@ -84,6 +84,21 @@
 		"body": ["\\brax{${1:$TM_SELECTED_TEXT}}$0"],
 		"description": "\\brax{}"
 	},
+  "Square brackets": {
+		"prefix": "BRAKS",
+		"body": ["\\braks{${1:$TM_SELECTED_TEXT}}$0"],
+		"description": "\\braks{}"
+	},
+  "Floor": {
+		"prefix": "FLOOR",
+		"body": ["\\floor{${1:$TM_SELECTED_TEXT}}$0"],
+		"description": "\\floor{}"
+	},
+  "Absolute value": {
+		"prefix": "ABS",
+		"body": ["\\abs{${1:$TM_SELECTED_TEXT}}$0"],
+		"description": "\\abs{}"
+	},
 	"Enumerate": {
 		"prefix": "ENUM",
 		"body": ["\\begin{enumerate}[$1]", "\\item $2", "\\end{enumerate}$0"],
