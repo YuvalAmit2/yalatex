@@ -124,6 +124,10 @@
   \ifdim\wd\tw@>\wd\z@ \box\tw@
   \else \resizebox{\wd\z@}{\height}{$\m@th\displaystyle#1$}\fi}\limits
   \@ifnotempty{#3}{^{#3}}\@ifnotempty{#2}{_{#2}}}}
+% extpfeil's \xmapsto draws the bar centred on the start of the shaft, so the
+% two cross like a plus sign. Build it as \mapsto is built (the bar, then the
+% arrow) with the arrow shifted so the shaft starts at the bar.
+\renewcommand\xmapsto[2][]{\mathrel{\mapstochar\mkern2mu\xrightarrow[#1]{#2}}}
 \NewDocumentCommand\xsim{O{}m}{\ya@xstretch\sim{#1}{#2}}
 \NewDocumentCommand\xsimeq{O{}m}{\ya@xstretch\simeq{#1}{#2}}
 
